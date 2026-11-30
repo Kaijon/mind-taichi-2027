@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>太極小俠：靈竹島修復計畫</title>
+    <link rel="stylesheet" href="/multiplayer/fonts.css" />
+    <link rel="stylesheet" href="/multiplayer/style.css" />
+  </head>
+  <body>
+    <header>
+      <a id="home-link" href="/index.html" aria-label="太極小俠，返回首頁"
+        >太極小俠</a
+      >
+      <button id="dashboard-nav" class="secondary" type="button">
+        房間總覽
+      </button>
+      <span id="connection" role="status">尚未進入房間</span>
+    </header>
+    <main>
+      <section class="intro">
+        <p>太極小俠 · 多人集訓</p>
+        <h1 id="page-title">房間總覽</h1>
+        <p id="page-description">選擇已建立或加入的房間，繼續今天的集訓。</p>
+      </section>
+      <p id="login-status" role="status">正在確認登入狀態…</p>
+      <section id="auth-notice" class="card" role="alert" hidden>
+        <h2 id="auth-notice-title">登入驗證未完成</h2>
+        <p id="auth-notice-text"></p>
+        <button id="retry-login" type="button">重新登入</button>
+      </section>
+      <p id="message" role="status" aria-live="polite"></p>
+      <section id="dashboard" class="card">
+        <div class="row">
+          <h2>我的房間</h2>
+          <button id="refresh-rooms" class="secondary" type="button">
+            重新整理房間
+          </button>
+        </div>
+        <p id="account-status">登入後可查看你建立或加入的房間。</p>
+        <div id="room-list" class="grid" aria-live="polite"></div>
+      </section>
+      <section id="entry" class="card">
+        <h2>加入集訓</h2>
+        <form id="join">
+          <label
+            >房間碼<input
+              name="code"
+              required
+              maxlength="8"
+              autocomplete="off" /></label
+          ><label
+            >你的暱稱<input name="nickname" required maxlength="24" /></label
+          ><button>加入房間</button>
+        </form>
+        <details>
+          <summary>教練帳號・註冊／登入</summary>
+          <p id="signup-help">
+            輸入 Email
+            並完成郵件驗證，首次登入會自動建立遊戲帳號。學員輸入暱稱加入房間時，會自動建立此瀏覽器的學員身分。
+          </p>
+          <p id="email-limit">
+            目前教練郵件限寄至 Supabase
+            專案組織成員的信箱；其他教練的信箱需先由管理者設定寄信服務。
+          </p>
+          <form id="email">
+            <label
+              >教練電子郵件<input type="email" name="email" required /></label
+            ><button>寄送登入郵件</button>
+          </form>
+          <form id="verify" hidden>
+            <label
+              >郵件中的驗證碼（如有）<input
+                name="token"
+                required
+                autocomplete="one-time-code" /></label
+            ><button>確認登入</button>
+          </form>
+          <form id="create" hidden>
+            <label
+              >集訓名稱<input
+                name="title"
+                required
+                maxlength="80"
+                value="週六太極集訓" /></label
+            ><button>建立房間</button>
+          </form>
+        </details>
+      </section>
+      <section id="game" hidden></section>
+      <button id="signout" class="secondary" hidden>登出</button>
+    </main>
+    <script type="module" src="/multiplayer/app.js"></script>
+  </body>
+</html>

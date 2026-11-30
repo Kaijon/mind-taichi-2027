@@ -1,0 +1,2655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>心靈拳道：2027 青年盃選手修練版</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 思源黑體 (內文易讀) + 思源宋體 (武學儀式感) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif']
+          },
+          colors: {
+            jade: { deep: '#1B4948', mid: '#2A6F68', mist: '#E6F2F0' },
+            indigoInk: { deep: '#243B55', mid: '#334E68' },
+            amberGold: { bright: '#E09F3E', warm: '#F2C166', cream: '#FDF5E6' },
+            coral: { warm: '#E06D53' },
+            paper: { bg: '#F7F5F0', card: '#FFFDF9', line: '#E6E1D6' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 基礎滾動條美化與無水平溢位保護 */
+    html, body {
+      overflow-x: hidden;
+      background-color: #F7F5F0;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 動畫與動態過場 */
+    @keyframes stageEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .stage-enter { animation: stageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes cardFlipIn {
+      0% { opacity: 0; transform: perspective(700px) rotateY(-80deg) scale(0.92); }
+      100% { opacity: 1; transform: perspective(700px) rotateY(0deg) scale(1); }
+    }
+    .card-flip-in { animation: cardFlipIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.95); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(1.1); }
+    }
+    .float-score {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      font-weight: 900;
+      font-size: 0.85rem;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      animation: floatUp 0.9s ease-out forwards;
+    }
+
+    @keyframes gentleSwim {
+      0%, 100% { transform: translateX(0px) translateY(0px); }
+      50% { transform: translateX(18px) translateY(-4px); }
+    }
+    .koi-swim { animation: gentleSwim 4.8s ease-in-out infinite; }
+
+    @keyframes antMarch {
+      0% { transform: translateX(0px); }
+      50% { transform: translateX(26px); }
+      100% { transform: translateX(0px); }
+    }
+    .ant-march { animation: antMarch 6.5s linear infinite; }
+
+    @keyframes fireflyGlow {
+      0%, 100% { opacity: 0.25; transform: translateY(0px) scale(0.8); }
+      50% { opacity: 1; transform: translateY(-7px) scale(1.25); }
+    }
+    .firefly { animation: fireflyGlow 2.4s ease-in-out infinite; }
+
+    /* 低齡大按鈕模式 */
+    .kid-mode .kid-big-btn {
+      min-height: 52px;
+      font-size: 0.92rem;
+      padding-top: 0.75rem;
+      padding-bottom: 0.75rem;
+    }
+
+    /* 橫向拖曳指標 */
+    .drag-scroll { cursor: grab; user-select: none; }
+    .drag-scroll.dragging { cursor: grabbing; }
+  </style>
+</head>
+<body class="min-h-screen font-sans text-stone-800 antialiased pb-16">
+
+  <!-- 60fps 全域粒子特效畫布（不阻擋滑鼠點擊，無粒子時自動休眠） -->
+  <canvas id="fxCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- 即時多巴胺確認訊號 Toast -->
+  <div id="dopamineToast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4 w-[94%] max-w-md">
+    <div class="bg-jade-deep text-white px-4 py-3 rounded-2xl shadow-2xl border border-amberGold-bright/50 flex items-center gap-3">
+      <div id="toastIcon" class="w-10 h-10 rounded-xl bg-amberGold-bright/20 text-amberGold-warm flex items-center justify-center text-xl shrink-0">✨</div>
+      <div class="flex-1 min-w-0">
+        <p id="toastTitle" class="text-sm font-black text-amberGold-warm leading-tight">確認訊號！你正在變強</p>
+        <p id="toastDesc" class="text-xs text-teal-50 mt-0.5 leading-snug">已完成修練打卡</p>
+        <p id="toastNext" class="text-[11px] text-amber-200/95 font-medium mt-1">👉 下一步：去照妖魔鏡陣寫下今日小發現！</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頂部導覽列（純粹選手體驗，清爽不雜亂） -->
+  <header class="sticky top-0 z-30 bg-jade-deep/95 backdrop-blur-md text-white shadow-md border-b border-amberGold-bright/30">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amberGold-bright to-amber-500 text-stone-950 font-serif font-black text-lg flex items-center justify-center shadow-sm shrink-0">
+          武
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-serif font-black tracking-wide text-amberGold-warm">心靈拳道：2027 青年盃</h1>
+            <span id="countdownBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-teal-100">倒數 -- 天</span>
+          </div>
+          <p class="text-[11px] text-teal-100/90 hidden sm:block">心靈運動・拳藝載道｜116/3/7 臺北體育館 4 樓出征修練室</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="soundToggleBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1 transition" title="開關五聲音階回饋音效">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden sm:inline" id="soundLabel">音效</span>
+        </button>
+        <button id="openCardBookBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amberGold-bright hover:bg-amber-400 text-stone-950 text-xs font-black shadow-sm flex items-center gap-1 transition">
+          <span>🎴</span>
+          <span>圖鑑 <span id="headerCardCount">1</span>/100</span>
+        </button>
+        <button id="personalQrBtn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold" aria-haspopup="dialog">個人 QR Code</button>
+        <button id="copyPlayerUrlBtn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-jade-mid hover:bg-teal-600 border border-white/20 text-white text-xs font-bold flex items-center gap-1 transition" title="複製目前選手的專屬修練連結">
+          <span>🔗</span>
+          <span class="hidden sm:inline">專屬連結</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 第二層精簡工具列：家長陪伴、低齡免打字、多孩快切 -->
+    <div class="bg-indigoInk-deep/90 border-t border-white/10">
+      <div class="max-w-5xl mx-auto px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="guardianModeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-teal-50 font-bold transition">
+            👨‍👩‍👧 家長陪伴：關
+          </button>
+          <button id="kidModeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-teal-50 font-bold transition">
+            🧸 低齡免打字：關
+          </button>
+          <span id="ageTierHeaderPill" class="px-2.5 py-1 rounded-lg bg-amberGold-bright/20 text-amberGold-warm font-bold">
+            👑 高中領航版
+          </span>
+        </div>
+
+        <div id="multiChildQuickBar" class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+          <span class="text-teal-200/80 shrink-0">快切：</span>
+          <!-- JS 動態填入多孩與代表選手快切 -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 單行青年盃關鍵時程快覽條 -->
+  <div class="bg-amberGold-cream/90 border-b border-amberGold-bright/30 text-[11px] text-amber-950">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-1.5 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar whitespace-nowrap">
+      <span class="font-black text-jade-deep">🗓️ 115 學年度第 25 屆青年盃：</span>
+      <span>11/23 線上報名</span>
+      <span class="text-amber-500">→</span>
+      <span>12/13 舊生集訓</span>
+      <span class="text-amber-500">→</span>
+      <span>12/21 報名截止</span>
+      <span class="text-amber-500">→</span>
+      <span>12/22 紙本掛號</span>
+      <span class="text-amber-500">→</span>
+      <span class="font-black text-coral-warm">116/3/7 臺北體育館 4 樓決戰！</span>
+    </div>
+  </div>
+
+  <!-- 主內容區 -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+    <section id="home-rooms" class="rounded-2xl border border-paper-line bg-white p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold text-jade-deep">我的多人房間</h2>
+        <button id="home-refresh-rooms" type="button" class="rounded-xl border border-paper-line px-3 py-2 font-bold">重新整理房間</button>
+      </div>
+      <p id="home-room-account" class="text-sm text-stone-600">正在確認登入狀態…</p>
+      <div id="home-room-list" class="grid gap-3 sm:grid-cols-2"></div>
+      <a href="./multiplayer/dashboard/" class="inline-block rounded-xl bg-jade-deep px-4 py-2 text-white font-bold">🏝️ 多人集訓・房間總覽</a>
+    </section>
+
+    <!-- 0. 總教練戰情視角（預設隱藏，網址帶 ?role=coach 或點擊頁尾入口開啟） -->
+    <section id="coachCommandSection" class="hidden bg-gradient-to-br from-indigoInk-deep via-jade-deep to-stone-900 text-white rounded-3xl p-4 sm:p-5 shadow-xl border border-amberGold-bright/50 space-y-4 stage-enter">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-amberGold-bright text-stone-950 text-[11px] font-black">🧭 總教練戰情視角</span>
+            <span class="text-xs text-teal-200 font-bold">全隊 21 位賽員・39 項次即時督導</span>
+          </div>
+          <h2 class="text-base sm:text-lg font-serif font-black text-amberGold-warm mt-1">116/3/7 青年盃備戰指揮中心（高 2・國 10 含彰泰 5・小 9）</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="coachExportCsvBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 text-xs font-black transition">
+            📥 匯出全隊 CSV
+          </button>
+          <button id="closeCoachViewBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
+            返回選手畫面
+          </button>
+        </div>
+      </div>
+
+      <div id="coachKpiSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+
+      <div class="bg-white/95 text-stone-800 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs sm:text-sm font-black text-jade-deep">📋 全隊 21 人練習熱度、訓練路徑與套路驗收簽核流</h3>
+          <select id="coachTierFilter" class="text-[11px] font-bold bg-paper-bg border border-paper-line rounded-lg px-2 py-1 text-stone-700">
+            <option value="ALL">全部賽員 (21人)</option>
+            <option value="senior">👑 高中組 (2人)</option>
+            <option value="junior">⚡ 國中組 (10人・含彰泰5人)</option>
+            <option value="elementary">🌱 國小組 (9人)</option>
+            <option value="PENDING">⏳ 僅看待套路驗收簽核</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto max-h-72 border border-stone-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-stone-100 text-stone-700 border-b border-stone-200">
+              <tr>
+                <th class="py-2 px-2.5">選手（單位・學齡）</th>
+                <th class="py-2 px-2.5">訓練路徑</th>
+                <th class="py-2 px-2.5">氣值 / 同心</th>
+                <th class="py-2 px-2.5">圖鑑 / 魔鏡</th>
+                <th class="py-2 px-2.5">套路驗收狀態</th>
+                <th class="py-2 px-2.5 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="coachRosterTableBody" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 space-y-2">
+        <h3 class="text-xs sm:text-sm font-black text-amberGold-warm">🪞 全隊最新「魔鏡覺察 & 系統思考」心智快篩</h3>
+        <div id="coachMindsetFeed" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- 1. 選手主視覺卡（已去重、照片不遮臉、整合雙軌指標） -->
+    <section class="bg-gradient-to-br from-indigoInk-deep via-jade-deep to-indigoInk-deep text-white rounded-3xl p-4 sm:p-5 shadow-lg border border-white/10">
+      <div class="flex flex-col sm:flex-row gap-4 items-center sm:items-stretch">
+        <!-- 左側：選手頭像框（支援上傳 / 拖曳 / Ctrl+V 貼上，無遮臉標籤） -->
+        <div class="flex flex-col items-center shrink-0">
+          <div id="portraitDropZone" class="relative w-28 h-32 sm:w-32 sm:h-36 rounded-2xl overflow-hidden border-2 border-amberGold-bright/70 bg-stone-900/60 shadow-inner flex items-center justify-center group cursor-pointer" title="點擊更換頭像，或直接拖曳／按 Ctrl+V 貼上照片">
+            <img id="customPortraitImg" src="" alt="選手頭像" class="hidden w-full h-full object-cover transition-all duration-300" />
+            <div id="defaultAvatarBadge" class="w-full h-full flex flex-col items-center justify-center p-2 text-center">
+              <div id="avatarSealChar" class="w-12 h-12 rounded-2xl bg-amberGold-bright/20 border border-amberGold-bright/60 text-amberGold-warm font-serif font-black text-2xl flex items-center justify-center">拳</div>
+              <span id="avatarRoleShort" class="text-[11px] font-bold text-teal-100 mt-1.5">穩如磐石</span>
+            </div>
+            <input id="portraitFileInput" type="file" accept="image/*" class="hidden" />
+          </div>
+
+          <!-- 裁切與換圖微型控制列 -->
+          <div id="portraitCropControls" class="hidden mt-1.5 flex items-center gap-1 bg-black/30 p-0.5 rounded-lg text-[10px]">
+            <button type="button" data-crop="full" class="crop-btn px-1.5 py-0.5 rounded bg-amberGold-bright text-stone-950 font-black">整張</button>
+            <button type="button" data-crop="top" class="crop-btn px-1.5 py-0.5 rounded text-teal-100 hover:bg-white/10">上半</button>
+            <button type="button" data-crop="bottom" class="crop-btn px-1.5 py-0.5 rounded text-teal-100 hover:bg-white/10">下半</button>
+          </div>
+          <div class="mt-1.5 flex items-center gap-1">
+            <button id="uploadPortraitBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amberGold-bright hover:bg-amber-400 text-stone-950 text-[11px] font-black transition">
+              📷 更換頭像
+            </button>
+            <button id="resetPortraitBtn" type="button" class="hidden px-2 py-1 rounded-lg bg-rose-500/80 hover:bg-rose-500 text-white text-[11px] font-bold transition" title="還原預設徽章">
+              ↩
+            </button>
+          </div>
+        </div>
+
+        <!-- 右側：選手資訊與四格核心指標 -->
+        <div class="flex-1 w-full flex flex-col justify-between space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="athleteSelect" class="sr-only">切換選手</label>
+              <select id="athleteSelect" class="bg-white/15 hover:bg-white/20 text-white font-black text-base sm:text-lg rounded-xl px-3 py-1.5 border border-white/25 focus:outline-none focus:ring-2 focus:ring-amberGold-bright cursor-pointer">
+                <!-- JS 填入 21 位選手（精簡格式：序號. 姓名，不與右側重複） -->
+              </select>
+              <span id="athleteMetaPill" class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-teal-100">
+                永工・高三・高男組
+              </span>
+            </div>
+            <span id="roleTitlePill" class="px-2.5 py-1 rounded-full bg-amberGold-bright/20 border border-amberGold-bright/40 text-amberGold-warm text-xs font-black">
+              🥋 穩如磐石・拳行者
+            </span>
+          </div>
+
+          <!-- 參賽套路與角色一句話 -->
+          <div class="space-y-1.5">
+            <div id="athleteRoutines" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+            <div class="bg-black/20 border border-white/10 rounded-xl px-3 py-2 text-xs text-teal-50/95 flex items-center gap-2">
+              <span>💬</span>
+              <span id="roleMottoText">「馬步站得穩，心裡就不慌；每天多穩一秒，就是升級！」</span>
+            </div>
+          </div>
+
+          <!-- 四格精簡核心數據 -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            <div class="bg-white/10 border border-white/10 rounded-2xl p-2.5">
+              <div class="text-[11px] text-teal-200 font-bold">⚡ 修練氣值</div>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="kpiQiPoints" class="text-xl font-black text-amberGold-warm">10</span>
+                <span id="kpiDailyQuota" class="text-[10px] text-teal-100/90">套0/2 基0/2</span>
+              </div>
+            </div>
+            <div class="bg-white/10 border border-white/10 rounded-2xl p-2.5">
+              <div class="text-[11px] text-teal-200 font-bold">🤝 同心能量</div>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="kpiHarmonyPoints" class="text-xl font-black text-emerald-300">5</span>
+                <span class="text-[10px] text-teal-100/90">團隊共好</span>
+              </div>
+            </div>
+            <div class="bg-white/10 border border-white/10 rounded-2xl p-2.5">
+              <div class="text-[11px] text-teal-200 font-bold">🪞 魔鏡點數</div>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="kpiMirrorPoints" class="text-xl font-black text-sky-300">1</span>
+                <span id="kpiReviewBadge" class="text-[10px] text-teal-100/90">自主練習</span>
+              </div>
+            </div>
+            <div class="bg-white/10 border border-white/10 rounded-2xl p-2.5">
+              <div class="text-[11px] text-teal-200 font-bold">🎟️ 練功抽卡券</div>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="kpiTickets" class="text-xl font-black text-amber-200">2</span>
+                <span id="kpiFlowTag" class="text-[10px] text-teal-100/90">心流 +6%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 分齡專屬互動面板（依 8~18 歲自動切換：高中小助教 / 國中戰隊與推手 / 國小親子擊掌） -->
+    <section id="ageTierPanel" class="bg-paper-card rounded-3xl p-4 border border-paper-line shadow-sm stage-enter">
+      <!-- 由 JS 依選中選手的學齡動態渲染 -->
+    </section>
+
+    <!-- 3. 雙欄核心互動區：定勢控腿×呼吸計時器 ＋ 角色流派天賦與心流檔位 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- 左 5 欄：定勢控腿 × 呼吸專注計時器 -->
+      <div class="lg:col-span-5 bg-paper-card rounded-3xl p-4 border border-paper-line shadow-sm flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-black text-jade-deep">🧘 定勢控腿 × 呼吸計時器</h2>
+            <p class="text-[11px] text-stone-500">完成獲得 +2 氣值 + 1 抽卡券（中途暫停 0 扣分）</p>
+          </div>
+          <div class="flex items-center gap-1 bg-paper-bg p-1 rounded-xl border border-paper-line text-[11px] font-bold">
+            <button type="button" data-sec="10" class="timer-preset-btn px-2 py-1 rounded-lg bg-jade-deep text-white">10秒</button>
+            <button type="button" data-sec="30" class="timer-preset-btn px-2 py-1 rounded-lg text-stone-600 hover:bg-stone-200">30秒</button>
+            <button type="button" data-sec="60" class="timer-preset-btn px-2 py-1 rounded-lg text-stone-600 hover:bg-stone-200">60秒</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 py-1">
+          <!-- SVG 進度圓環 -->
+          <div class="relative w-24 h-24 shrink-0">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" stroke="#E6E1D6" stroke-width="8" fill="none"></circle>
+              <circle id="timerRing" cx="50" cy="50" r="42" stroke="#1B4948" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="263.89" stroke-dashoffset="0" class="transition-all duration-300"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="timerSecondsText" class="text-2xl font-black text-jade-deep">10</span>
+              <span class="text-[10px] text-stone-500 font-bold">秒</span>
+            </div>
+          </div>
+
+          <div class="flex-1 space-y-2">
+            <div id="breathGuidePill" class="px-3 py-2 rounded-2xl bg-jade-mist text-jade-deep text-xs font-bold leading-snug">
+              🌬️ 準備就緒：虛領頂勁、沉肩墜肘，按下開始！
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="timerStartBtn" type="button" class="kid-big-btn flex-1 py-2 px-3 rounded-xl bg-jade-deep hover:bg-jade-mid text-white text-xs font-black shadow-sm transition active:scale-95">
+                ▶ 開始定勢
+              </button>
+              <button id="timerResetBtn" type="button" class="py-2 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition">
+                ↺ 重置
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右 7 欄：四大流派實質天賦 ＋ 具體化心流微目標 -->
+      <div class="lg:col-span-7 bg-paper-card rounded-3xl p-4 border border-paper-line shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-black text-jade-deep">🎭 角色流派天賦（免費轉職・實質加分）</h2>
+          <span class="text-[11px] text-stone-500">依本週重點切換流派</span>
+        </div>
+
+        <div id="rolesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <!-- JS 動態渲染 4 大流派 -->
+        </div>
+
+        <div class="pt-2 border-t border-paper-line space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-xs font-black text-indigoInk-deep">🌊 心流微難度檔位（未達標 0 扣分）</span>
+            <span id="flowConcreteDesc" class="text-[11px] font-bold text-jade-mid">每招定勢停滿 2 秒，眼神跟手走</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-flow="4" class="flow-btn p-2 rounded-xl border text-left transition">
+              <div class="text-xs font-black">🌱 +4% 穩健暖身</div>
+              <div class="text-[10px] opacity-80 mt-0.5">比昨天多穩 1 秒 (+2氣)</div>
+            </button>
+            <button type="button" data-flow="6" class="flow-btn p-2 rounded-xl border text-left transition">
+              <div class="text-xs font-black">🌊 +6% 黃金心流</div>
+              <div class="text-[10px] opacity-80 mt-0.5">每招停滿 2 秒 (+3氣)</div>
+            </button>
+            <button type="button" data-flow="8" class="flow-btn p-2 rounded-xl border text-left transition">
+              <div class="text-xs font-black">🔥 +8% 突破邊界</div>
+              <div class="text-[10px] opacity-80 mt-0.5">控腿+3秒並錄影 (+4氣+1券)</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 六大武俠修練闖關區（分頁聚焦模式，空間俐落） -->
+    <section class="bg-paper-card rounded-3xl p-4 sm:p-5 border border-paper-line shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-serif font-black text-jade-deep">🏯 六大武俠修練闖關</h2>
+          <p class="text-[11px] text-stone-500">每次完成打卡都有即時回饋與抽卡券，零扣分安心試錯</p>
+        </div>
+        <!-- 關卡分頁導覽 -->
+        <div id="stageTabsBar" class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full pb-0.5">
+          <!-- JS 動態生成 1~6 關 + 全部 -->
+        </div>
+      </div>
+
+      <div id="questsContainer" class="space-y-3">
+        <!-- JS 動態渲染目前選中的關卡 -->
+      </div>
+    </section>
+
+    <!-- 5. 雙軌進化互動修練園（氣值養青竹靈蓮 × 同心能量蓋道場建築） -->
+    <section class="bg-paper-card rounded-3xl p-4 sm:p-5 border border-paper-line shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-serif font-black text-jade-deep">🎋 我的互動修練園</h2>
+          <p id="gardenStageDesc" class="text-[11px] text-stone-500">點擊太陽／月亮切換晨光星夜，點擊小夥伴領取驚喜鼓勵！</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="collectDewBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-black transition active:scale-95">
+            💧 採集每日露珠 (+1氣值)
+          </button>
+          <button id="toggleNightBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigoInk-deep hover:bg-indigoInk-mid text-amberGold-warm text-xs font-bold transition">
+            🌙 切換星夜
+          </button>
+        </div>
+      </div>
+
+      <!-- 互動 SVG 道場畫布 -->
+      <div class="relative rounded-2xl overflow-hidden border border-paper-line shadow-inner">
+        <div id="gardenSvgMount" class="w-full"></div>
+        <div id="gardenSpeechBubble" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 bg-white/95 text-jade-deep text-xs font-bold px-3.5 py-2 rounded-2xl shadow-lg border border-amberGold-bright/60 max-w-[90%] text-center">
+        </div>
+      </div>
+
+      <!-- 道場建築解鎖進度列 -->
+      <div id="gardenUnlockBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
+    </section>
+
+    <!-- 6. 橫向拖曳・全隊 21 位選手即時積分列（不佔垂直空間） -->
+    <section class="bg-paper-card rounded-3xl p-4 border border-paper-line shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm sm:text-base font-serif font-black text-jade-deep">🏆 全隊 21 位選手戰隊榜</h2>
+          <span class="text-[11px] text-stone-500 hidden sm:inline">（按住左右拖曳或滑動，點擊卡片切換）</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <select id="teamFilterSelect" class="text-xs font-bold bg-paper-bg border border-paper-line rounded-xl px-2.5 py-1 text-stone-700">
+            <option value="ALL">全部 (21人)</option>
+            <option value="senior">👑 高中組 (2人)</option>
+            <option value="junior">⚡ 國中組 (10人・含彰泰5人)</option>
+            <option value="elementary">🌱 國小組 (9人)</option>
+          </select>
+          <button id="teamScrollLeftBtn" type="button" class="w-7 h-7 rounded-lg bg-paper-bg hover:bg-stone-200 border border-paper-line text-xs font-black">◀</button>
+          <button id="teamScrollRightBtn" type="button" class="w-7 h-7 rounded-lg bg-paper-bg hover:bg-stone-200 border border-paper-line text-xs font-black">▶</button>
+        </div>
+      </div>
+
+      <div id="teamDragTrack" class="drag-scroll flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
+        <!-- JS 動態填入 21 張選手精巧卡片 -->
+      </div>
+    </section>
+
+    <!-- 7. 最近修練足跡 -->
+    <section class="bg-paper-card rounded-3xl p-4 border border-paper-line shadow-sm space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-black text-jade-deep">📜 今日與近期修練足跡</h2>
+        <span class="text-[11px] text-stone-400">資料自動保存在此裝置</span>
+      </div>
+      <ul id="recentLogsList" class="space-y-1.5 text-xs"></ul>
+    </section>
+
+    <!-- 頁尾低調教練入口（不干擾選手操作） -->
+    <footer class="pt-2 pb-4 text-center text-[11px] text-stone-400 flex flex-wrap items-center justify-center gap-3">
+      <span>心靈拳道・2027 青年盃選手修練版</span>
+      <span>•</span>
+      <button id="footerCoachTrigger" type="button" class="underline hover:text-jade-deep transition">
+        🧭 教練團戰情入口 (?role=coach)
+      </button>
+    </footer>
+  </main>
+
+  <!-- 抽卡揭示彈窗 Modal -->
+  <div id="drawResultModal" class="fixed inset-0 z-50 hidden bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-paper-card rounded-3xl max-w-md w-full p-5 border-2 border-amberGold-bright shadow-2xl card-flip-in max-h-[85vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between">
+        <span id="drawModalTitle" class="text-sm font-black text-jade-deep">🎴 武學心法卡揭示</span>
+        <button id="closeDrawModalBtn" type="button" class="w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 font-bold text-stone-600">✕</button>
+      </div>
+      <div id="drawCardsBody" class="space-y-2.5"></div>
+      <button id="confirmDrawModalBtn" type="button" class="w-full py-2.5 rounded-xl bg-jade-deep hover:bg-jade-mid text-white text-xs font-black transition">
+        收進百卡圖鑑！
+      </button>
+    </div>
+  </div>
+
+  <!-- 百卡圖鑑彈窗 Modal -->
+  <div id="cardBookModal" class="fixed inset-0 z-50 hidden bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-paper-card rounded-3xl max-w-3xl w-full p-5 border border-paper-line shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-paper-line">
+        <div>
+          <h3 class="text-base font-serif font-black text-jade-deep">📚 武學與自然心法・百卡圖鑑</h3>
+          <p id="cardBookProgressText" class="text-xs text-stone-500">已收集 1 / 100 張心法卡（練功賺取抽卡券解鎖！）</p>
+        </div>
+        <button id="closeCardBookBtn" type="button" class="w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 font-bold text-stone-600">✕</button>
+      </div>
+
+      <div id="cardCategoryTabs" class="flex items-center gap-1.5 py-2.5 overflow-x-auto no-scrollbar text-xs"></div>
+
+      <div id="cardBookGrid" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-1"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. 安全工具、核心資料（依據《20270307青年盃第一次集訓 v2.docx》正式校正 21 位選手 / 39 項次）
+     * =========================================================================
+     */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const ATHLETES = [
+      { id: 1,  name: '趙冠穎', unit: '永工',   grade: '高三', division: '高男', fist: '38拳', weapon: '32刀', defaultTrack: 'saturday' },
+      { id: 2,  name: '陳彥廷', unit: '秀工',   grade: '高二', division: '高男', fist: '99拳', weapon: '56扇', defaultTrack: 'saturday' },
+      { id: 3,  name: '鄭羽彤', unit: '北中',   grade: '國三', division: '國女', fist: '易簡', weapon: '32刀', defaultTrack: 'both' },
+      { id: 4,  name: '謝彤澤', unit: '北中',   grade: '國二', division: '國男', fist: '64拳', weapon: '32刀', defaultTrack: 'both' },
+      { id: 5,  name: '謝昀庭', unit: '螺陽',   grade: '小六', division: '小女', fist: '易簡', weapon: '54劍', defaultTrack: 'both' },
+      { id: 6,  name: '柯依媃', unit: '華德福', grade: '國一', division: '國女', fist: '易簡', weapon: '32刀', defaultTrack: 'thursday' },
+      { id: 7,  name: '鄭安廷', unit: '忠孝',   grade: '小五', division: '小男', fist: '38拳', weapon: '54劍', defaultTrack: 'thursday' },
+      { id: 8,  name: '黃靖芸', unit: '信義',   grade: '小五', division: '小女', fist: '易簡', weapon: '54劍', defaultTrack: 'thursday' },
+      { id: 9,  name: '陳暄棣', unit: '南興',   grade: '小四', division: '小男', fist: '38拳', weapon: '56扇', defaultTrack: 'thursday' },
+      { id: 10, name: '蘇宥睿', unit: '台中',   grade: '小二', division: '小男', fist: '38拳', weapon: '54劍', defaultTrack: 'thursday' },
+      { id: 11, name: '柯鈞栩', unit: '華德福', grade: '小一', division: '小男', fist: '38拳', weapon: '56扇', defaultTrack: 'thursday' },
+      { id: 12, name: '柯善行', unit: '彰泰',   grade: '國二', division: '國男', fist: '38拳', weapon: '32刀', defaultTrack: 'school' },
+      { id: 13, name: '莊采菲', unit: '彰泰',   grade: '國三', division: '國女', fist: '64拳', weapon: '推手(搭檔:黃歆茹)', partnerId: 15, defaultTrack: 'school' },
+      { id: 14, name: '李羽彤', unit: '彰泰',   grade: '國二', division: '國女', fist: '64拳', weapon: '推手(搭檔:柯媄欣)', partnerId: 16, defaultTrack: 'school' },
+      { id: 15, name: '黃歆茹', unit: '彰泰',   grade: '國一', division: '國女', fist: '64拳', weapon: '推手(搭檔:莊采菲)', partnerId: 13, defaultTrack: 'school' },
+      { id: 16, name: '柯媄欣', unit: '彰泰',   grade: '國一', division: '國女', fist: '64拳', weapon: '推手(搭檔:李羽彤)', partnerId: 14, defaultTrack: 'school' },
+      { id: 17, name: '陳暄耘', unit: '彰興',   grade: '國二', division: '國男', fist: '64拳', weapon: '32刀', defaultTrack: 'saturday' },
+      { id: 18, name: '曾郁芹', unit: '同富',   grade: '小六', division: '小女', fist: '64拳', weapon: '54劍', defaultTrack: 'thursday' },
+      { id: 19, name: '曾柚青', unit: '同富',   grade: '小四', division: '小女', fist: '64拳', weapon: '54劍', defaultTrack: 'thursday' },
+      { id: 20, name: '曾禹智', unit: '同富',   grade: '小二', division: '小男', fist: '無',   weapon: '56扇', defaultTrack: 'thursday' },
+      { id: 21, name: '陳玟綺', unit: '台中',   grade: '國二', division: '國女', fist: '易簡', weapon: '54劍', defaultTrack: 'saturday' }
+    ];
+
+    // 快速切換代表選手（高三、彰泰國二、彰泰國三推手、螺陽小六、華德福小一、同富小二）
+    const QUICK_SWITCH_IDS = [1, 12, 13, 5, 11, 20];
+
+    const TRAINING_TRACKS = [
+      { id: 'school',   short: '🏫 學校體育班/校隊', label: '🏫 學校體育班／校隊訓練（如彰泰）', mainBtn: '🏫 本週校隊／體育班專項訓練完成', hint: '平日校隊訓練隨時可蓋本週主武印，與單雙班完全同分！' },
+      { id: 'thursday', short: '🌱 週四探索班',     label: '🌱 探索班（每週四）',               mainBtn: '🌱 週四探索班準時報到蓋印',         hint: '週四上課蓋主武印，週五～週六可啟動「48小時趁熱複習」。' },
+      { id: 'saturday', short: '🏔️ 週六登峰班',     label: '🏔️ 登峰班（每週六）',               mainBtn: '🏔️ 週六登峰班準時報到蓋印',         hint: '週六上課蓋主武印，週日～週一可啟動「48小時趁熱複習」。' },
+      { id: 'both',     short: '⚡ 週四+週六雙班',   label: '⚡ 探索＋登峰雙班（週四＋週六）',   mainBtn: '⚡ 本週雙班主武印（週四／週六）',   hint: '主武印人人同分，週六第二堂可額外蓋「雙修精進章 (+1同心)」。' },
+      { id: 'home',     short: '🏠 居家自主修練',   label: '🏠 居家自主／集訓為主',             mainBtn: '🏠 本週居家自主練功滿 15 分鐘蓋印', hint: '在家穩定練功也能累積同樣的 15 週金色武印！' }
+    ];
+
+    const ROLES = [
+      { id: 'fist',     icon: '🥋', seal: '拳', short: '穩如磐石', name: '拳行者',   bonusText: '基本功打卡 +1氣值',   motto: '「馬步站得穩，心裡就不慌；每天多穩一秒，就是升級！」' },
+      { id: 'weapon',   icon: '⚔️', seal: '器', short: '御風凌雲', name: '器俠客',   bonusText: '套路打卡 +1氣值',     motto: '「手眼身法步合一，劍如游龍、扇若清風！」' },
+      { id: 'push',     icon: '☯️', seal: '和', short: '默契雙星', name: '推手搭檔', bonusText: '團隊/共學 +1同心',    motto: '「聽勁不頂抗，一個人走得快，兩個人走得遠！」' },
+      { id: 'explorer', icon: '🪞', seal: '悟', short: '靈動智多星', name: '探索者', bonusText: '魔鏡/系統 +1氣值',    motto: '「照見自己哪裡不一樣，每一次微調都是開竅！」' }
+    ];
+
+    const FLOW_MODES = {
+      4: { label: '🌱 +4% 穩健暖身', qi: 2, ticket: 1, desc: '比昨天多穩 1 秒，或專心打完前半套不急躁' },
+      6: { label: '🌊 +6% 黃金心流', qi: 3, ticket: 1, desc: '每招定勢停滿 2 秒，眼神跟著主手／器械走' },
+      8: { label: '🔥 +8% 突破邊界', qi: 4, ticket: 2, desc: '控腿多穩 3 秒＋錄影找出 1 個升級細節' }
+    };
+
+    const NATURE_INSIGHTS = [
+      { id: 'ant',     icon: '🐜', title: '螞蟻的合作精神', desc: '分工明確、彼此補位，一個人搬不動的目標，團隊一起完成。' },
+      { id: 'sun',     icon: '☀️', title: '太陽的溫暖照耀', desc: '穩定的能量與正向鼓勵，讓身邊的夥伴感到安心與有力量。' },
+      { id: 'firefly', icon: '✨', title: '螢火蟲的光明照亮', desc: '在微暗處依然發光，用自己的小進步成為別人的參考座標。' },
+      { id: 'water',   icon: '💧', title: '上善若水的流動', desc: '面對賽場變化不慌張，順應節奏、綿綿不斷把套路打圓滿。' },
+      { id: 'soft',    icon: '🌿', title: '柔弱勝剛強的韌性', desc: '太極以柔克剛，放鬆關節才能發出真正的整勁與穩定度。' }
+    ];
+
+    const KID_MIRROR_PHRASES = [
+      '今天站馬步、弓步更穩了！',
+      '轉身的時候，眼神有跟著手走！',
+      '呼吸放慢，沒有急著趕快打完！',
+      '請教練／學長姐看過，找到小祕訣！'
+    ];
+
+    const KID_REFLECTION_PHRASES = [
+      '和隊友一起練功覺得好開心！',
+      '今天卡住一下，但我再試一次就順了！',
+      '看到大家一起加油，我更有勇氣了！'
+    ];
+
+    // 建構 100 張不重複武學與自然心法卡池 (5大類 × 20張)
+    const WISDOM_CATEGORIES = ['拳理定勢', '器械控腿', '魔鏡心智', '團隊武德', '自然問道'];
+    const WISDOM_CARDS_100 = (() => {
+      const seeds = {
+        '拳理定勢': [
+          ['虛領頂勁，氣沉丹田', '頭頂像輕輕懸著一條線，肩膀自然放下'],
+          ['立身中正，八面支撐', '身體不前傾後仰，重心就會像不倒翁一樣穩'],
+          ['邁步如貓行，運勁如抽絲', '跨步輕柔落腳，動作綿長不中斷'],
+          ['沉肩墜肘，含胸拔背', '手肘微微下沉，呼吸立刻變得深長'],
+          ['鬆腰落胯，下盤生根', '膝蓋不超過腳尖，力量從腳底傳上來'],
+          ['動中求靜，靜中寓動', '招式再快，心裡依然留有一份從容'],
+          ['以腰帶手，節節貫穿', '轉動腰胯帶動手臂，出招自然有整勁'],
+          ['分清虛實，轉換輕靈', '重心完全移穩再出腳，步伐就不晃動'],
+          ['上下相隨，內外相合', '手到、腳到、眼神到，全身像一體'],
+          ['慢練出真功，細品見功夫', '放慢速度才能聽見身體最真實的訊號']
+        ],
+        '器械控腿': [
+          ['劍如游龍，靈動輕盈', '手腕放鬆帶劍走，劍尖眼神一路相隨'],
+          ['刀如猛虎，纏頭裹腦', '出刀乾脆有力，收勢定格穩如泰山'],
+          ['開扇如驚雷，合扇如清風', '開扇瞬間配合吐氣與腰勁，聲勢自然響亮'],
+          ['單腳獨立，腳掌抓地', '腳趾輕輕平鋪地面，像大樹扎根泥土'],
+          ['控腿先穩心，眼神定前方', '盯住前方一點不動，單腳站立秒數翻倍'],
+          ['身械合一，不僵不硬', '把劍、刀、扇當作手臂的自然延伸'],
+          ['起勢定乾坤，收勢留餘韻', '最後一招多停兩秒，展現大將風範'],
+          ['轉身先移目，重心再跟隨', '眼神先看方向，轉身就不會頭暈失衡'],
+          ['出招有延伸，收招有蓄勁', '一伸一縮像拉滿的弓，節奏分明'],
+          ['兵器有靈，敬器如敬師', '每次練完好好收整器械，培養武者儀式感']
+        ],
+        '魔鏡心智': [
+          ['看見不一樣，就是升級的起點', '不用追求一次完美，先找到一個小進步'],
+          ['0 扣分安全網，失誤是線索', '晃一下沒關係，那是身體提醒我們重心在哪'],
+          ['比昨天多 1 秒，就是贏家', '專注和昨天的自己比賽，心流自然出現'],
+          ['上場前深呼吸，吐氣比吸氣長', '吸氣 4 秒、吐氣 6 秒，緊張瞬間變專注'],
+          ['把焦慮換成好奇心', '問自己「下一招我能做得更鬆嗎？」'],
+          ['大腦喜歡小步快跑', '每天 10 分鐘勝過考前臨時抱佛腳'],
+          ['錄影是最誠實的好朋友', '看看影片裡哪一招最帥，先誇獎自己！'],
+          ['專注當下這一式', '忘了上一招的小失誤，全力打好眼前這招'],
+          ['微笑是太極最好的鬆沉劑', '嘴角微微上揚，臉部與肩膀會跟著放鬆'],
+          ['心靜自然明，氣定自然穩', '比賽場上觀眾再多，你的小宇宙依然安靜']
+        ],
+        '團隊武德': [
+          ['一個人走得快，一群人走得遠', '幫隊友拍拍手，自己的能量也會加倍'],
+          ['推手聽勁，不丟不頂', '先感受搭檔的力量方向，再順勢化解'],
+          ['未曾學藝先學禮', '上台前向裁判與對手行禮，展現謙遜氣度'],
+          ['學長姐帶學弟妹，薪火相傳', '教別人一個細節，自己會記得更牢'],
+          ['把掌聲留給勇敢上台的人', '每位站上臺北體育館的夥伴都是英雄'],
+          ['準時報到是對團隊的尊重', '提前 5 分鐘熱身，讓自己和隊友都安心'],
+          ['分享卡點，大家一起找解方', '說出哪裡覺得難，往往能幫到好幾位隊友'],
+          ['讚美要具體，鼓勵要真誠', '試著告訴隊友：「你剛才那一招定勢超穩！」'],
+          ['同心能量，點亮整座道場', '每個人多做一點點，團隊就無比強大'],
+          ['勝不驕、敗不餒，永遠保有一顆初心', '獎牌會過去，一起練功的友誼會留一輩子']
+        ],
+        '自然問道': [
+          ['螞蟻哲學：微小卻無堅不摧', '分工合作，再重的目標都能一步步搬回家'],
+          ['太陽能量：穩定照耀不求回報', '用穩定的練習節奏，成為團隊裡的小太陽'],
+          ['螢火蟲精神：微光也能照亮方向', '不用等成為第一名，現在就能發光'],
+          ['上善若水：遇方則方、遇圓則圓', '面對場地變化，像流水一樣自在適應'],
+          ['柔弱勝剛強：竹子遇風彎而不折', '身體越柔軟有彈性，發出的勁道越強大'],
+          ['春芽破土：看不見的扎根最重要', '基本功像樹根，扎得越深、長得越高'],
+          ['荷花出淤泥：心靜不受外界干擾', '場邊聲音再熱鬧，依然保有自己的節奏'],
+          ['山岳沉穩：不動如山、動如雷霆', '定勢像高山般安穩，行進像清風般流暢'],
+          ['星辰軌跡：規律運轉生生不息', '把練功變成每天刷牙一樣自然的習慣'],
+          ['海納百川：虛心向每一位老師學習', '保持空杯心態，每天都能裝進新收穫']
+        ]
+      };
+      const cards = [];
+      let id = 1;
+      WISDOM_CATEGORIES.forEach(cat => {
+        const list = seeds[cat];
+        list.forEach(([q, tip]) => {
+          cards.push({ id: id++, category: cat, quote: q, tip, rarity: id % 7 === 0 ? '稀有金卡' : '心法卡' });
+        });
+        list.forEach(([q, tip], idx) => {
+          cards.push({
+            id: id++,
+            category: cat,
+            quote: `【進階悟道】${q}`,
+            tip: `賽場實戰心法 #${idx + 1}：${tip}，試著在今天套路中刻意體會一次！`,
+            rarity: idx % 4 === 0 ? '稀有金卡' : '心法卡'
+          });
+        });
+      });
+      return cards;
+    })();
+
+    /**
+     * =========================================================================
+     * 2. 60fps 粒子特效引擎 (FxEngine) & 五聲音階 Web Audio 音效
+     * =========================================================================
+     */
+    const FxEngine = (() => {
+      const canvas = document.getElementById('fxCanvas');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+      let rafId = null;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function spawn(x, y, count = 18, colors = ['#E09F3E', '#F2C166', '#2A6F68', '#E06D53']) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.6 + Math.random() * 4.2;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.5,
+            size: 3 + Math.random() * 4,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            life: 0.7 + Math.random() * 0.45
+          });
+        }
+        if (!rafId) loop();
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles = particles.filter(p => p.alpha > 0.04);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.12;
+          p.alpha -= 0.022 / p.life;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+        if (particles.length > 0) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          rafId = null;
+        }
+      }
+
+      function floatText(text, x, y, color = '#E09F3E') {
+        const el = document.createElement('div');
+        el.className = 'float-score';
+        el.textContent = text;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.color = color;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 920);
+      }
+
+      return { spawn, floatText };
+    })();
+
+    let audioCtx = null;
+    let soundEnabled = true;
+    function playChime(type = 'success') {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const freqs = type === 'card' ? [587.33, 739.99, 880, 1174.66]
+                    : type === 'soft' ? [392, 523.25]
+                    : [523.25, 783.99, 1046.5];
+        freqs.forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.type = type === 'card' ? 'triangle' : 'sine';
+          const t = now + i * 0.07;
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.13, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
+          osc.start(t);
+          osc.stop(t + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(title, desc, next = '👉 保持節奏，繼續累積小進步！', icon = '✨', tone = 'success') {
+      playChime(tone);
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastDesc').textContent = desc;
+      document.getElementById('toastNext').textContent = next;
+      document.getElementById('toastIcon').textContent = icon;
+      const el = document.getElementById('dopamineToast');
+      el.classList.remove('opacity-0', '-translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', '-translate-y-4');
+      }, 3400);
+    }
+
+    function celebrateAtCenter(label = '+1 氣值') {
+      const cx = window.innerWidth / 2;
+      const cy = Math.min(window.innerHeight * 0.42, 320);
+      FxEngine.spawn(cx, cy, 20);
+      FxEngine.floatText(label, cx, cy - 12);
+    }
+
+    /**
+     * =========================================================================
+     * 3. 狀態持久化管理 (localStorage) & 每日/每週配額工具
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'youth_cup_2027_player_edition_v5';
+    const PORTRAIT_KEY = 'youth_cup_2027_portraits_v4';
+
+    let currentAthleteId = 1;
+    let currentStageTab = '1';
+    let guardianMode = false;
+    let kidMode = false;
+    let kidModeManualOverride = false;
+    let coachViewMode = false;
+    let gardenNightMode = false;
+    let currentCardBookCategory = 'ALL';
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    function getWeekKey() {
+      const d = new Date();
+      const first = new Date(d.getFullYear(), 0, 1);
+      const weekNo = Math.ceil((((d - first) / 86400000) + first.getDay() + 1) / 7);
+      return `${d.getFullYear()}-W${weekNo}`;
+    }
+
+    function getNowLabel() {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
+    }
+
+    function getAgeTier(athlete) {
+      if (athlete.grade.startsWith('小')) return 'elementary';
+      if (athlete.grade.startsWith('國')) return 'junior';
+      return 'senior';
+    }
+
+    function loadAllStates() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveAllStates(all) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+      } catch (e) {}
+    }
+
+    function loadPortraits() {
+      try {
+        return JSON.parse(localStorage.getItem(PORTRAIT_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function savePortraits(map) {
+      try {
+        localStorage.setItem(PORTRAIT_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function getDefaultState(athlete) {
+      return {
+        roleId: athlete.weapon.includes('推手') ? 'push' : (athlete.fist === '無' ? 'weapon' : 'fist'),
+        flowLevel: athlete.grade.startsWith('小') ? 4 : 6,
+        trainingTrack: athlete.defaultTrack || 'thursday',
+        qiPoints: 10,
+        harmonyEnergy: 5,
+        mirrorPoints: 1,
+        drawTickets: 2,
+        unlockedCardIds: [1],
+        weeklyStamps: [],
+        weeklyDoubleBonus: [],
+        weeklyReview48h: [],
+        coachReviewStatus: 'none', // 'none' | 'pending' | 'approved'
+        daily: {
+          date: getTodayKey(),
+          routineCount: 0,
+          basicCount: 0,
+          freeDrawUsed: false,
+          flowChallengeDone: false,
+          dewCollected: false,
+          parentHighFiveDone: false,
+          examKeepDone: false,
+          partnerDrillDone: false
+        },
+        completedTasks: {},
+        selectedNature: '',
+        systemLinkNote: '',
+        logs: [
+          { time: '啟程', text: `報到完成！領取開局修練氣值 +10、同心能量 +5、體驗抽卡券 2 張。`, tag: '啟程' }
+        ]
+      };
+    }
+
+    function ensureDaily(st) {
+      const today = getTodayKey();
+      if (!st.daily || st.daily.date !== today) {
+        st.daily = {
+          date: today,
+          routineCount: 0,
+          basicCount: 0,
+          freeDrawUsed: false,
+          flowChallengeDone: false,
+          dewCollected: false,
+          parentHighFiveDone: false,
+          examKeepDone: false,
+          partnerDrillDone: false
+        };
+      }
+      return st.daily;
+    }
+
+    function getPlayerStateById(id) {
+      const all = loadAllStates();
+      const athlete = ATHLETES.find(a => a.id === id) || ATHLETES[0];
+      if (!all[athlete.id]) {
+        all[athlete.id] = getDefaultState(athlete);
+        saveAllStates(all);
+      }
+      ensureDaily(all[athlete.id]);
+      return all[athlete.id];
+    }
+
+    function updateCurrentState(updater) {
+      const all = loadAllStates();
+      const st = getPlayerStateById(currentAthleteId);
+      updater(st);
+      all[currentAthleteId] = st;
+      saveAllStates(all);
+      renderAll();
+    }
+
+    function actorPrefix() {
+      return guardianMode ? '（家長陪伴）' : '';
+    }
+
+    /**
+     * =========================================================================
+     * 4. 定勢控腿 × 呼吸專注計時器引擎
+     * =========================================================================
+     */
+    const TimerEngine = (() => {
+      let targetSec = 10;
+      let remainSec = 10;
+      let intervalId = null;
+      const CIRCUMFERENCE = 263.89;
+
+      function updateUI() {
+        document.getElementById('timerSecondsText').textContent = remainSec;
+        const progress = (targetSec - remainSec) / targetSec;
+        document.getElementById('timerRing').style.strokeDashoffset = (CIRCUMFERENCE * progress).toFixed(2);
+
+        const guide = document.getElementById('breathGuidePill');
+        if (!intervalId && remainSec === targetSec) {
+          guide.textContent = '🌬️ 準備就緒：虛領頂勁、沉肩墜肘，按下開始！';
+        } else if (intervalId) {
+          const elapsed = targetSec - remainSec;
+          const phase = elapsed % 10;
+          guide.textContent = phase < 4
+            ? '🌿 吸氣（4 秒）：頭頂輕輕上領，感覺氣息充滿胸腹'
+            : '🌊 吐氣（6 秒）：鬆腰落胯，氣沉丹田、腳掌穩穩抓地';
+        }
+      }
+
+      function setPreset(sec) {
+        stop(false);
+        targetSec = sec;
+        remainSec = sec;
+        document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+          const active = Number(btn.dataset.sec) === sec;
+          btn.className = `timer-preset-btn px-2 py-1 rounded-lg transition ${
+            active ? 'bg-jade-deep text-white' : 'text-stone-600 hover:bg-stone-200'
+          }`;
+        });
+        updateUI();
+      }
+
+      function toggleStart() {
+        const startBtn = document.getElementById('timerStartBtn');
+        if (intervalId) {
+          stop(true);
+          return;
+        }
+        if (remainSec <= 0) remainSec = targetSec;
+        startBtn.textContent = '⏸ 暫停（0扣分）';
+        updateUI();
+        intervalId = setInterval(() => {
+          remainSec -= 1;
+          updateUI();
+          if (remainSec <= 0) {
+            stop(false);
+            updateCurrentState(s => {
+              s.qiPoints += 2;
+              s.drawTickets += 1;
+              s.logs.unshift({
+                time: getNowLabel(),
+                text: `${actorPrefix()}完成【定勢控腿×呼吸專注 ${targetSec} 秒】，修練氣值 +2、抽卡券 +1`,
+                tag: '定勢呼吸'
+              });
+            });
+            celebrateAtCenter('+2 氣值 +1 抽卡券');
+            showToast(
+              `太穩了！完成 ${targetSec} 秒定勢呼吸！`,
+              '修練氣值 +2、獲得 🎟️ 練功抽卡券 +1',
+              '👉 下一步：可以去第四關抽一張武學心法卡！',
+              '🧘',
+              'success'
+            );
+            remainSec = targetSec;
+            updateUI();
+          }
+        }, 1000);
+      }
+
+      function stop(wasPaused) {
+        if (intervalId) {
+          clearInterval(intervalId);
+          intervalId = null;
+        }
+        document.getElementById('timerStartBtn').textContent = '▶ 開始定勢';
+        if (wasPaused) {
+          document.getElementById('breathGuidePill').textContent = '🛡️ 已暫停（0 扣分）：調勻呼吸，準備好隨時繼續！';
+        }
+      }
+
+      function reset() {
+        stop(false);
+        remainSec = targetSec;
+        updateUI();
+      }
+
+      return { setPreset, toggleStart, reset, updateUI };
+    })();
+
+    /**
+     * =========================================================================
+     * 5. 主渲染流程 (renderAll 及各模組)
+     * =========================================================================
+     */
+    function applyAgeTierAutoSettings(athlete) {
+      const tier = getAgeTier(athlete);
+      if (!kidModeManualOverride) {
+        kidMode = (tier === 'elementary');
+      }
+      document.body.classList.toggle('kid-mode', kidMode);
+
+      const kidBtn = document.getElementById('kidModeBtn');
+      kidBtn.textContent = kidMode ? '🧸 低齡免打字：開' : '🧸 低齡免打字：關';
+      kidBtn.className = kidMode
+        ? 'px-2.5 py-1 rounded-lg bg-emerald-400 text-stone-950 font-black transition'
+        : 'px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-teal-50 font-bold transition';
+
+      const pill = document.getElementById('ageTierHeaderPill');
+      if (tier === 'senior') {
+        pill.textContent = '👑 高中領航版 (16-18歲)';
+      } else if (tier === 'junior') {
+        pill.textContent = '⚡ 國中戰隊版 (13-15歲)';
+      } else {
+        pill.textContent = '🌱 國小童趣版 (8-12歲)';
+      }
+    }
+
+    function renderAll() {
+      const athlete = ATHLETES.find(a => a.id === currentAthleteId) || ATHLETES[0];
+      const state = getPlayerStateById(currentAthleteId);
+      const role = ROLES.find(r => r.id === state.roleId) || ROLES[0];
+      const daily = ensureDaily(state);
+
+      applyAgeTierAutoSettings(athlete);
+
+      // 頂部圖鑑數字
+      document.getElementById('headerCardCount').textContent = (state.unlockedCardIds || []).length;
+
+      // 主視覺卡資訊（去重設計）
+      document.getElementById('athleteSelect').value = String(athlete.id);
+      document.getElementById('athleteMetaPill').textContent = `${athlete.unit}・${athlete.grade}・${athlete.division}組`;
+      document.getElementById('roleTitlePill').textContent = `${role.icon} ${role.short}・${role.name}`;
+      document.getElementById('roleMottoText').textContent = role.motto;
+      document.getElementById('avatarSealChar').textContent = role.seal;
+      document.getElementById('avatarRoleShort').textContent = role.short;
+
+      // 頭像照片呈現（無遮臉徽章）
+      renderPortrait(athlete.id);
+
+      // 套路標籤
+      const routEl = document.getElementById('athleteRoutines');
+      const fistTag = athlete.fist && athlete.fist !== '無'
+        ? `<span class="px-2.5 py-0.5 rounded-lg bg-white/15 text-teal-50 font-bold">🥋 拳：${escapeHtml(athlete.fist)}</span>`
+        : `<span class="px-2.5 py-0.5 rounded-lg bg-white/10 text-teal-100/80 font-bold">🥋 專攻器械項目</span>`;
+      routEl.innerHTML = `
+        ${fistTag}
+        <span class="px-2.5 py-0.5 rounded-lg bg-amberGold-bright/25 text-amberGold-warm font-bold">⚔️ 械/對練：${escapeHtml(athlete.weapon)}</span>
+      `;
+
+      // 四格 KPI
+      document.getElementById('kpiQiPoints').textContent = state.qiPoints;
+      document.getElementById('kpiDailyQuota').textContent = `套${daily.routineCount}/2 基${daily.basicCount}/2`;
+      document.getElementById('kpiHarmonyPoints').textContent = state.harmonyEnergy;
+      document.getElementById('kpiMirrorPoints').textContent = state.mirrorPoints;
+      document.getElementById('kpiReviewBadge').textContent =
+        state.coachReviewStatus === 'approved' ? '✅ 套路已核' :
+        state.coachReviewStatus === 'pending'  ? '⏳ 待套路驗收' : '自主練習';
+      document.getElementById('kpiTickets').textContent = state.drawTickets;
+      document.getElementById('kpiFlowTag').textContent = `心流 +${state.flowLevel}%`;
+
+      // 各分區渲染
+      renderAgeTierPanel(athlete, state);
+      renderRolesAndFlow(state);
+      renderStageTabs();
+      renderQuests(athlete, state);
+      renderGarden(athlete, state);
+      renderTeamLeaderboard();
+      renderLogs(state);
+      renderMultiChildBar();
+      renderCoachCommandView();
+    }
+
+    function renderPortrait(athleteId) {
+      const portraits = loadPortraits();
+      const rec = portraits[athleteId];
+      const img = document.getElementById('customPortraitImg');
+      const def = document.getElementById('defaultAvatarBadge');
+      const cropBar = document.getElementById('portraitCropControls');
+      const resetBtn = document.getElementById('resetPortraitBtn');
+
+      if (rec && rec.dataUrl) {
+        img.src = rec.dataUrl;
+        img.classList.remove('hidden');
+        def.classList.add('hidden');
+        cropBar.classList.remove('hidden');
+        resetBtn.classList.remove('hidden');
+        const crop = rec.crop || 'full';
+        img.style.objectPosition = crop === 'top' ? '50% 10%' : (crop === 'bottom' ? '50% 90%' : '50% 50%');
+        img.style.transform = crop === 'full' ? 'scale(1)' : 'scale(1.45)';
+        document.querySelectorAll('.crop-btn').forEach(btn => {
+          const active = btn.dataset.crop === crop;
+          btn.className = `crop-btn px-1.5 py-0.5 rounded transition ${
+            active ? 'bg-amberGold-bright text-stone-950 font-black' : 'text-teal-100 hover:bg-white/10'
+          }`;
+        });
+      } else {
+        img.classList.add('hidden');
+        def.classList.remove('hidden');
+        cropBar.classList.add('hidden');
+        resetBtn.classList.add('hidden');
+      }
+    }
+
+    /**
+     * 8~18 歲極致分齡專屬互動面板
+     */
+    function renderAgeTierPanel(athlete, state) {
+      const panel = document.getElementById('ageTierPanel');
+      const tier = getAgeTier(athlete);
+      const daily = ensureDaily(state);
+
+      if (tier === 'senior') {
+        // 高中領航版：小助教套路驗收簽核台
+        const pendingList = ATHLETES.filter(a => a.id !== athlete.id && getPlayerStateById(a.id).coachReviewStatus === 'pending');
+        panel.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-amberGold-cream text-amber-900 border border-amberGold-bright/50 text-xs font-black">👑 高中領航小助教台</span>
+              <span class="text-xs text-stone-600 font-bold">協助學弟妹完成套路驗收，自己獲得 +2 同心能量 + 1 抽卡券！</span>
+            </div>
+            <span class="text-xs font-black text-jade-deep">目前待審：${pendingList.length} 位</span>
+          </div>
+          ${pendingList.length > 0 ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${pendingList.map(junior => `
+                <div class="flex items-center justify-between p-2.5 rounded-2xl bg-paper-bg border border-paper-line text-xs">
+                  <div>
+                    <span class="font-black text-stone-900">${escapeHtml(junior.name)}</span>
+                    <span class="text-stone-500">(${junior.unit}・${junior.grade})</span>
+                    <div class="text-[11px] text-jade-mid">套路：${escapeHtml(junior.fist)} / ${escapeHtml(junior.weapon)}</div>
+                  </div>
+                  <button type="button" onclick="seniorApproveJunior(${junior.id})" class="px-3 py-1.5 rounded-xl bg-jade-deep hover:bg-jade-mid text-white font-black transition active:scale-95">
+                    ✅ 學長簽核
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="p-3 rounded-2xl bg-jade-mist/60 border border-jade-mid/20 text-xs text-jade-deep flex flex-wrap items-center justify-between gap-2">
+              <span>✨ 目前所有學弟妹的套路驗收都已處理完畢！您也可以直接衝刺 🔥 +8% 突破邊界心流。</span>
+              <button type="button" onclick="switchStageTab('5')" class="px-3 py-1 rounded-lg bg-jade-deep text-white font-bold">前往 +8% 突破</button>
+            </div>
+          `}
+        `;
+      } else if (tier === 'junior') {
+        // 國中戰隊版：段考週 15m 保級 ＋ 彰泰推手雙人連動
+        const partner = athlete.partnerId ? ATHLETES.find(a => a.id === athlete.partnerId) : null;
+        const partnerSt = partner ? getPlayerStateById(partner.id) : null;
+        panel.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigoInk-deep text-xs font-black">⚡ 國中戰隊模式（合計 10 人・含彰泰 5 人）</span>
+              <span class="text-xs text-stone-600">課業與練功雙贏不掉隊</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 ${partner ? 'sm:grid-cols-2' : ''} gap-2.5">
+            <div class="p-3 rounded-2xl bg-paper-bg border border-paper-line flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-black text-stone-900">📚 段考週 15 分鐘保級印章</div>
+                <div class="text-[11px] text-stone-500">功課忙的時候，居家拉筋＋打半套照樣維持手感！</div>
+              </div>
+              <button type="button" onclick="claimExamKeep()" class="px-3 py-1.5 rounded-xl text-xs font-black shrink-0 transition ${
+                daily.examKeepDone ? 'bg-emerald-100 text-emerald-800' : 'bg-indigoInk-deep hover:bg-indigoInk-mid text-white'
+              }">
+                ${daily.examKeepDone ? '✅ 今日已保級' : '保級 +2氣值'}
+              </button>
+            </div>
+            ${partner ? `
+              <div class="p-3 rounded-2xl bg-amberGold-cream/80 border border-amberGold-bright/40 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-black text-amber-950">☯️ 推手搭檔連動：${escapeHtml(partner.name)}</div>
+                  <div class="text-[11px] text-amber-900">搭檔目前總分 ${partnerSt.qiPoints + partnerSt.harmonyEnergy}（氣${partnerSt.qiPoints}/同${partnerSt.harmonyEnergy}）</div>
+                </div>
+                <button type="button" onclick="doPartnerDrill(${partner.id})" class="px-3 py-1.5 rounded-xl text-xs font-black shrink-0 transition ${
+                  daily.partnerDrillDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amberGold-bright hover:bg-amber-400 text-stone-950'
+                }">
+                  ${daily.partnerDrillDone ? '✅ 今日已合練' : '雙人聽勁 +2同心'}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else {
+        // 國小童趣版：自動開啟免打字 ＋ 親子共練 5 分鐘擊掌
+        panel.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-black">🌱 國小童趣版 (已自動開啟低齡免打字大按鈕)</span>
+              </div>
+              <p class="text-xs text-stone-600">不用急著寫長句子，每天和爸媽一起比劃 5 分鐘就是最棒的小俠客！</p>
+            </div>
+            <button type="button" onclick="claimParentHighFive()" class="kid-big-btn px-4 py-2 rounded-2xl text-xs font-black shadow-xs transition active:scale-95 ${
+              daily.parentHighFiveDone
+                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                : 'bg-gradient-to-r from-amberGold-bright to-coral-warm text-white'
+            }">
+              ${daily.parentHighFiveDone ? '🙌 今日親子擊掌完成！' : '🙌 親子共練 5 分鐘擊掌 (+2氣值 +1同心)'}
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function renderRolesAndFlow(state) {
+      const grid = document.getElementById('rolesGrid');
+      grid.innerHTML = ROLES.map(r => {
+        const active = r.id === state.roleId;
+        return `
+          <button type="button" onclick="selectRole('${r.id}')" class="p-2.5 rounded-2xl border text-left transition ${
+            active
+              ? 'bg-jade-mist border-jade-deep ring-2 ring-jade-deep/20 shadow-xs'
+              : 'bg-paper-bg border-paper-line hover:bg-stone-100'
+          }">
+            <div class="flex items-center justify-between">
+              <span class="text-base">${r.icon}</span>
+              ${active ? '<span class="text-[10px] font-black text-jade-deep">使用中</span>' : ''}
+            </div>
+            <div class="text-xs font-black text-stone-900 mt-1">${r.name}</div>
+            <div class="text-[10px] font-bold text-jade-mid mt-0.5">${r.bonusText}</div>
+          </button>
+        `;
+      }).join('');
+
+      const flowInfo = FLOW_MODES[state.flowLevel] || FLOW_MODES[6];
+      document.getElementById('flowConcreteDesc').textContent = `目標：${flowInfo.desc}`;
+      document.querySelectorAll('.flow-btn').forEach(btn => {
+        const lvl = Number(btn.dataset.flow);
+        const active = lvl === state.flowLevel;
+        btn.className = `flow-btn p-2 rounded-xl border text-left transition ${
+          active
+            ? 'bg-jade-deep text-white border-jade-deep shadow-xs'
+            : 'bg-paper-bg text-stone-700 border-paper-line hover:bg-stone-100'
+        }`;
+      });
+    }
+
+    function renderStageTabs() {
+      const tabs = [
+        { id: '1', label: '1.晨光練功' },
+        { id: '2', label: '2.照妖魔鏡' },
+        { id: '3', label: '3.同心結' },
+        { id: '4', label: '4.秘笈抽卡' },
+        { id: '5', label: '5.觀星心流' },
+        { id: '6', label: '6.自然問道' },
+        { id: 'ALL', label: '全部六關' }
+      ];
+      document.getElementById('stageTabsBar').innerHTML = tabs.map(t => `
+        <button type="button" onclick="switchStageTab('${t.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition ${
+          currentStageTab === t.id
+            ? 'bg-jade-deep text-amberGold-warm shadow-xs'
+            : 'bg-paper-bg text-stone-600 hover:bg-stone-200 border border-paper-line'
+        }">${t.label}</button>
+      `).join('');
+    }
+
+    window.switchStageTab = function(tabId) {
+      currentStageTab = tabId;
+      renderStageTabs();
+      renderQuests(ATHLETES.find(a => a.id === currentAthleteId), getPlayerStateById(currentAthleteId));
+    };
+
+    function renderQuests(athlete, state) {
+      const container = document.getElementById('questsContainer');
+      const daily = ensureDaily(state);
+      const weekKey = getWeekKey();
+      const track = TRAINING_TRACKS.find(t => t.id === state.trainingTrack) || TRAINING_TRACKS[0];
+      const weekStamped = (state.weeklyStamps || []).includes(weekKey);
+      const doubleDone = (state.weeklyDoubleBonus || []).includes(weekKey);
+      const review48Done = (state.weeklyReview48h || []).includes(weekKey);
+      const flowInfo = FLOW_MODES[state.flowLevel] || FLOW_MODES[6];
+      const routineLabel = [athlete.fist !== '無' ? athlete.fist : '', athlete.weapon !== '無' ? athlete.weapon : ''].filter(Boolean).join(' / ');
+
+      const reviewBadge = state.coachReviewStatus === 'approved'
+        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-black">✅ 師長已簽核</span>'
+        : state.coachReviewStatus === 'pending'
+          ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-black">⏳ 待教練／學長套路驗收</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 font-bold">尚未申請</span>';
+
+      const stages = [
+        {
+          id: '1',
+          badge: '第一關｜晨光練功場：日升一式',
+          desc: `【${routineLabel}】套路／基本功每日各上限 2 次（達上限提醒休息）；每週主武印 5 種路徑完全同分！`,
+          html: `
+            <!-- 5 種彈性訓練路徑選擇 -->
+            <div class="bg-paper-bg border border-paper-line rounded-2xl p-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-black text-jade-deep">🗓️ 我的訓練路徑（15 週出征集章：已集 ${(state.weeklyStamps || []).length}/15 印）</span>
+                <select onchange="changeTrainingTrack(this.value)" class="text-xs font-bold bg-white border border-stone-300 rounded-xl px-2.5 py-1 text-stone-800">
+                  ${TRAINING_TRACKS.map(t => `<option value="${t.id}" ${t.id === state.trainingTrack ? 'selected' : ''}>${t.label}</option>`).join('')}
+                </select>
+              </div>
+              <p class="text-[11px] text-stone-600">${track.hint}</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="stampWeeklyMain()" class="kid-big-btn flex-1 py-2 px-3 rounded-xl text-xs font-black transition ${
+                  weekStamped ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amberGold-bright hover:bg-amber-400 text-stone-950 shadow-xs'
+                }">
+                  ${weekStamped ? '🏅 本週主武印已蓋章！' : `${track.mainBtn} (+2氣值 +1同心 +1券)`}
+                </button>
+                ${state.trainingTrack === 'both' ? `
+                  <button type="button" onclick="stampWeeklyDouble()" class="kid-big-btn py-2 px-3 rounded-xl text-xs font-black transition ${
+                    doubleDone ? 'bg-teal-100 text-jade-deep' : 'bg-indigoInk-deep hover:bg-indigoInk-mid text-white'
+                  }">
+                    ${doubleDone ? '⚡ 雙修章已領' : '⚡ 週六雙修精進章 (+1同心)'}
+                  </button>
+                ` : ''}
+                <button type="button" onclick="stampReview48h()" class="kid-big-btn py-2 px-3 rounded-xl text-xs font-bold transition ${
+                  review48Done ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-white hover:bg-stone-100 border border-stone-300 text-stone-700'
+                }">
+                  ${review48Done ? '✅ 48h 複習完成' : '⚡ 課後 48h 趁熱複習 (+1氣+1券)'}
+                </button>
+              </div>
+            </div>
+
+            <!-- 每日套路與基本功打卡（各上限 2 次） -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button type="button" onclick="logDailyPractice('routine')" class="kid-big-btn p-3 rounded-2xl bg-jade-deep hover:bg-jade-mid text-white text-xs font-black shadow-xs transition active:scale-95">
+                🥋 套路演練打卡 (${daily.routineCount}/2) ${state.roleId === 'weapon' ? '+2氣(器俠客)' : '+1氣'} +1券
+              </button>
+              <button type="button" onclick="logDailyPractice('basic')" class="kid-big-btn p-3 rounded-2xl bg-indigoInk-deep hover:bg-indigoInk-mid text-white text-xs font-black shadow-xs transition active:scale-95">
+                🦵 基本功與控腿打卡 (${daily.basicCount}/2) ${state.roleId === 'fist' ? '+2氣(拳行者)' : '+1氣'} +1券
+              </button>
+            </div>
+          `
+        },
+        {
+          id: '2',
+          badge: '第二關｜照妖魔鏡陣：發現新自己',
+          desc: '照鏡子或錄影比對，寫下「今天發現自己哪裡不一樣」，或申請套路驗收（探索者額外 +1 氣值）。',
+          html: `
+            ${kidMode ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${KID_MIRROR_PHRASES.map(p => `
+                  <button type="button" onclick="saveMirrorNote('${escapeHtml(p)}')" class="kid-big-btn px-3 py-1.5 rounded-xl bg-amberGold-cream hover:bg-amber-200/70 border border-amberGold-bright/40 text-amber-950 text-xs font-bold transition">
+                    ✨ ${p}
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+            <div class="flex gap-2">
+              <input id="mirrorInput" type="text" placeholder="寫下今天發現自己哪裡不一樣（例：虛領頂勁更穩、轉身更順了）" class="flex-1 text-xs bg-paper-bg border border-stone-300 rounded-xl px-3 py-2 focus:outline-none focus:border-jade-deep" />
+              <button type="button" onclick="submitMirrorInput()" class="kid-big-btn px-3.5 py-2 rounded-xl bg-amberGold-bright hover:bg-amber-400 text-stone-950 text-xs font-black shrink-0 transition">
+                🪞 記錄 (+${state.roleId === 'explorer' ? 3 : 2}氣 +1券)
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-paper-bg border border-paper-line rounded-2xl p-3 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-black text-stone-800">套路驗收狀態：</span>
+                ${reviewBadge}
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="requestCoachReview()" class="kid-big-btn px-3 py-1.5 rounded-xl bg-jade-deep hover:bg-jade-mid text-white font-black transition">
+                  ✍️ 送請教練／學長套路驗收 (+3氣 +1同心)
+                </button>
+                <button type="button" onclick="triggerSafeRetry()" class="kid-big-btn px-3 py-1.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold transition">
+                  🛡️ 安全試錯 (0扣分)
+                </button>
+              </div>
+            </div>
+          `
+        },
+        {
+          id: '3',
+          badge: '第三關｜江湖同心結：揪團衝一波',
+          desc: '累積團隊「同心能量」解鎖修練園石燈籠、涼亭、專屬兵器架與登龍門牌樓（推手搭檔額外 +1 同心）。',
+          html: `
+            <div class="space-y-2">
+              ${[
+                { key: 't3_camp',   label: '📍 集訓準時簽到與暖身', qi: 2, harm: 1 },
+                { key: 't3_speech', label: '🎤 會後會小組代表發表', qi: 2, harm: 2 },
+                { key: 't3_fb',     label: '📱 上傳練功分享文給大家加油', qi: 2, harm: 2 }
+              ].map(item => {
+                const done = Boolean(state.completedTasks[item.key]);
+                const extraH = state.roleId === 'push' ? 1 : 0;
+                return `
+                  <button type="button" onclick="completeTeamTask('${item.key}', '${item.label}', ${item.qi}, ${item.harm})" class="kid-big-btn w-full flex items-center justify-between p-3 rounded-2xl border text-xs font-bold transition ${
+                    done ? 'bg-jade-mist border-jade-mid/40 text-jade-deep' : 'bg-paper-bg border-paper-line hover:bg-stone-100 text-stone-800'
+                  }">
+                    <span>${item.label}</span>
+                    <span class="font-black">${done ? '✅ 已完成' : `+${item.qi}氣 / +${item.harm + extraH}同心 +1券`}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `
+        },
+        {
+          id: '4',
+          badge: '第四關｜秘笈抽卡閣：練功換好卡',
+          desc: '杜絕外掛洗分！每天可免費抽 1 張，其餘靠實際練功賺「🎟️ 抽卡券」，解鎖新卡額外加 +1 氣值！',
+          html: `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button type="button" onclick="drawWisdomCards('free')" class="kid-big-btn p-3 rounded-2xl text-xs font-black transition ${
+                daily.freeDrawUsed
+                  ? 'bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed'
+                  : 'bg-gradient-to-r from-jade-deep to-jade-mid hover:opacity-95 text-white shadow-sm'
+              }">
+                ${daily.freeDrawUsed ? '✅ 今日免費抽已領' : '🎁 每日免費抽 1 張'}
+              </button>
+              <button type="button" onclick="drawWisdomCards('single')" class="kid-big-btn p-3 rounded-2xl bg-amberGold-bright hover:bg-amber-400 text-stone-950 text-xs font-black shadow-xs transition active:scale-95">
+                🎟️ 單抽心法卡 (消耗 1 券)
+              </button>
+              <button type="button" onclick="drawWisdomCards('five')" class="kid-big-btn p-3 rounded-2xl bg-indigoInk-deep hover:bg-indigoInk-mid text-amberGold-warm text-xs font-black shadow-xs transition active:scale-95">
+                ✨ 五連抽禮包 (5 券・保底新卡)
+              </button>
+            </div>
+            <div class="text-[11px] text-stone-500 flex items-center justify-between px-1">
+              <span>目前持有：<strong>🎟️ ${state.drawTickets} 張抽卡券</strong></span>
+              <span>圖鑑進度：<strong>${(state.unlockedCardIds || []).length} / 100 張</strong></span>
+            </div>
+            ${kidMode ? `
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${KID_REFLECTION_PHRASES.map(p => `
+                  <button type="button" onclick="saveReflection('${escapeHtml(p)}')" class="kid-big-btn px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigoInk-deep text-xs font-bold transition">
+                    💬 ${p}
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+            <div class="flex gap-2">
+              <input id="reflectionInput" type="text" placeholder="記下練功甘苦、感動時刻或給隊友的建議..." class="flex-1 text-xs bg-paper-bg border border-stone-300 rounded-xl px-3 py-2 focus:outline-none focus:border-jade-deep" />
+              <button type="button" onclick="submitReflectionInput()" class="kid-big-btn px-3.5 py-2 rounded-xl bg-jade-deep hover:bg-jade-mid text-white text-xs font-black shrink-0">
+                儲存 +2氣
+              </button>
+            </div>
+          `
+        },
+        {
+          id: '5',
+          badge: '第五關｜棋局觀星台：心流微突破',
+          desc: `目前檔位【${flowInfo.label}】：${flowInfo.desc}。每天完成一次，大腦最喜歡剛剛好的挑戰！`,
+          html: `
+            <button type="button" onclick="completeFlowChallenge()" class="kid-big-btn w-full flex items-center justify-between p-3.5 rounded-2xl border text-xs font-black transition ${
+              daily.flowChallengeDone
+                ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                : 'bg-gradient-to-r from-indigoInk-deep to-jade-deep text-amberGold-warm border-jade-deep shadow-xs'
+            }">
+              <span>⚡ 今日挑戰「比昨天多一點」(${flowInfo.label})</span>
+              <span>${daily.flowChallengeDone ? '✅ 今日已完成' : `+${flowInfo.qi}氣值 +${flowInfo.ticket}券`}</span>
+            </button>
+            <div class="space-y-2">
+              <textarea id="systemThinkInput" rows="2" placeholder="全局系統小發現：當我把＿＿＿調整好，我的＿＿＿就跟著變穩了！" class="w-full text-xs bg-paper-bg border border-stone-300 rounded-xl p-2.5 focus:outline-none focus:border-jade-deep">${escapeHtml(state.systemLinkNote || '')}</textarea>
+              <button type="button" onclick="saveSystemNote()" class="kid-big-btn w-full py-2 rounded-xl bg-jade-mid hover:bg-jade-deep text-white text-xs font-black transition">
+                🔗 記錄系統思考小實驗 (+${state.roleId === 'explorer' ? 3 : 2}氣值 +1同心)
+              </button>
+            </div>
+          `
+        },
+        {
+          id: '6',
+          badge: '第六關｜問道登龍門：向大自然取經',
+          desc: '挑選一項最觸動你的大自然智慧作為 116/3/7 臺北體育館出征座右銘！',
+          html: `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${NATURE_INSIGHTS.map(n => {
+                const selected = state.selectedNature === n.id;
+                return `
+                  <button type="button" onclick="selectNature('${n.id}')" class="kid-big-btn p-3 rounded-2xl border text-left flex items-start gap-2.5 transition ${
+                    selected ? 'bg-amberGold-cream border-amberGold-bright shadow-xs' : 'bg-paper-bg border-paper-line hover:bg-stone-100'
+                  }">
+                    <span class="text-xl shrink-0">${n.icon}</span>
+                    <div>
+                      <div class="text-xs font-black text-stone-900 flex items-center gap-1.5">
+                        <span>${n.title}</span>
+                        ${selected ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amberGold-bright text-stone-950">座右銘</span>' : ''}
+                      </div>
+                      <p class="text-[11px] text-stone-600 mt-0.5 leading-snug">${n.desc}</p>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `
+        }
+      ];
+
+      const visible = currentStageTab === 'ALL' ? stages : stages.filter(s => s.id === currentStageTab);
+      container.innerHTML = visible.map(st => `
+        <div class="p-4 rounded-2xl bg-white border border-paper-line space-y-3 stage-enter">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-jade-mist text-jade-deep text-xs font-black">${st.badge}</span>
+            <p class="text-xs text-stone-600 mt-1">${st.desc}</p>
+          </div>
+          ${st.html}
+        </div>
+      `).join('');
+    }
+
+    /**
+     * 雙軌進化互動修練園 SVG 渲染
+     */
+    function renderGarden(athlete, state) {
+      const qi = state.qiPoints;
+      const harm = state.harmonyEnergy;
+      const daily = ensureDaily(state);
+
+      const realm = qi >= 45 ? '宗師道場' : qi >= 28 ? '竹林清風' : qi >= 16 ? '青竹拔節' : '萌芽初階';
+      const bambooH = Math.min(115, 35 + qi * 1.8);
+      const lotusCount = Math.min(5, Math.max(1, Math.floor(qi / 10) + 1));
+
+      const hasLantern  = harm >= 5;
+      const hasPavilion = harm >= 10;
+      const hasRack     = harm >= 16;
+      const hasGate     = harm >= 24;
+
+      document.getElementById('gardenStageDesc').textContent =
+        `目前境界：【${realm}】（氣值 ${qi} 養青竹靈蓮 × 同心 ${harm} 解鎖道場建築）`;
+
+      const dewBtn = document.getElementById('collectDewBtn');
+      dewBtn.textContent = daily.dewCollected ? '💧 今日露珠已採集' : '💧 採集每日露珠 (+1氣值)';
+      dewBtn.disabled = daily.dewCollected;
+      dewBtn.className = daily.dewCollected
+        ? 'px-3 py-1.5 rounded-xl bg-stone-100 text-stone-400 text-xs font-bold cursor-not-allowed'
+        : 'px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-black transition active:scale-95';
+
+      document.getElementById('toggleNightBtn').textContent = gardenNightMode ? '☀️ 切換晨光' : '🌙 切換星夜';
+
+      const skyTop = gardenNightMode ? '#142336' : '#DCEFEA';
+      const skyBot = gardenNightMode ? '#243B55' : '#F7F5F0';
+      const hillFar = gardenNightMode ? '#1E3A3F' : '#8FB9AA';
+      const hillNear = gardenNightMode ? '#17332F' : '#588B7E';
+      const waterCol = gardenNightMode ? '#1A4352' : '#7BC4C4';
+
+      let lotusSvg = '';
+      for (let i = 0; i < lotusCount; i++) {
+        const lx = 330 + i * 38;
+        const ly = 182 + (i % 2) * 8;
+        lotusSvg += `
+          <g class="cursor-pointer" onclick="gardenTalk('🌸 第 ${i + 1} 朵靈蓮綻放中！每累積 10 點氣值就會多開一朵喔！')">
+            <ellipse cx="${lx}" cy="${ly + 4}" rx="12" ry="4" fill="#2A6F68" />
+            <path d="M${lx - 7} ${ly + 2} Q${lx} ${ly - 10} ${lx + 7} ${ly + 2} Z" fill="#F4A2A2" />
+            <circle cx="${lx}" cy="${ly}" r="2.2" fill="#F2C166" />
+          </g>
+        `;
+      }
+
+      document.getElementById('gardenSvgMount').innerHTML = `
+        <svg viewBox="0 0 600 220" class="w-full h-auto block select-none">
+          <defs>
+            <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${skyTop}" />
+              <stop offset="100%" stop-color="${skyBot}" />
+            </linearGradient>
+          </defs>
+          <rect width="600" height="220" fill="url(#gSky)" />
+
+          <!-- 可點擊太陽 / 月亮 -->
+          <g class="cursor-pointer" onclick="toggleGardenNight()">
+            ${gardenNightMode
+              ? `<circle cx="520" cy="46" r="20" fill="#F2C166" /><circle cx="528" cy="40" r="17" fill="${skyTop}" />`
+              : `<circle cx="520" cy="46" r="22" fill="#E09F3E" opacity="0.9" /><circle cx="520" cy="46" r="30" fill="#F2C166" opacity="0.25" />`
+            }
+          </g>
+
+          <!-- 遠山 -->
+          <path d="M0 155 Q120 85 260 135 T600 120 L600 220 L0 220 Z" fill="${hillFar}" opacity="0.65" />
+
+          <!-- 24 同心解鎖：臺北體育館・登龍門牌樓 -->
+          ${hasGate ? `
+            <g class="cursor-pointer" onclick="gardenTalk('🏯 登龍門牌樓已落成！116/3/7 臺北體育館 4 樓，我們準備好了！')">
+              <rect x="445" y="96" width="6" height="40" fill="#8C3B2B" />
+              <rect x="505" y="96" width="6" height="40" fill="#8C3B2B" />
+              <path d="M432 98 Q478 82 524 98 L518 104 L438 104 Z" fill="#1B4948" />
+              <rect x="456" y="102" width="44" height="12" rx="2" fill="#E09F3E" />
+              <text x="478" y="111" text-anchor="middle" font-size="7" font-weight="bold" fill="#1C1917">登龍門</text>
+            </g>
+          ` : ''}
+
+          <!-- 近草地與池塘 -->
+          <path d="M0 160 Q180 140 340 165 T600 158 L600 220 L0 220 Z" fill="${hillNear}" />
+          <ellipse cx="420" cy="188" rx="135" ry="24" fill="${waterCol}" opacity="0.92" />
+
+          <!-- 10 同心解鎖：竹林練功涼亭 -->
+          ${hasPavilion ? `
+            <g class="cursor-pointer" onclick="gardenTalk('⛩️ 練功涼亭落成！下雨天也能和隊友一起輕鬆練功！')">
+              <rect x="195" y="124" width="5" height="36" fill="#7C4A27" />
+              <rect x="250" y="124" width="5" height="36" fill="#7C4A27" />
+              <path d="M180 126 Q225 102 270 126 Z" fill="#243B55" />
+              <rect x="190" y="156" width="70" height="6" rx="2" fill="#A47148" />
+            </g>
+          ` : ''}
+
+          <!-- 16 同心解鎖：專屬兵器架 -->
+          ${hasRack ? `
+            <g class="cursor-pointer" onclick="gardenTalk('⚔️ 專屬兵器架已就位！你的 ${escapeHtml(athlete.weapon)} 正閃閃發光！')">
+              <rect x="275" y="138" width="3" height="24" fill="#5C3A21" />
+              <rect x="303" y="138" width="3" height="24" fill="#5C3A21" />
+              <line x1="270" y1="145" x2="312" y2="145" stroke="#E09F3E" stroke-width="2.5" />
+              <line x1="270" y1="153" x2="312" y2="153" stroke="#CBD5E1" stroke-width="2.5" />
+            </g>
+          ` : ''}
+
+          <!-- 5 同心解鎖：庭園石燈籠 -->
+          ${hasLantern ? `
+            <g class="cursor-pointer" onclick="gardenTalk('🏮 石燈籠點亮！同心能量讓道場在黑夜裡也充滿溫暖！')">
+              <rect x="148" y="142" width="12" height="18" rx="2" fill="#9CA3AF" />
+              <rect x="150" y="146" width="8" height="8" rx="1" fill="${gardenNightMode ? '#FDE047' : '#F2C166'}" />
+              <polygon points="144,142 164,142 154,134" fill="#6B7280" />
+            </g>
+          ` : ''}
+
+          <!-- 隨氣值抽高的主青竹 -->
+          <g class="cursor-pointer" onclick="gardenTalk('🎋 你的主修練竹已長高到 ${Math.round(bambooH)} 公分！氣值越高竹林越茂盛！')">
+            <rect x="92" y="${168 - bambooH}" width="9" height="${bambooH}" rx="4" fill="#2A6F68" />
+            <rect x="108" y="${172 - bambooH * 0.82}" width="7" height="${bambooH * 0.82}" rx="3" fill="#3B8E7E" />
+            <ellipse cx="84" cy="${175 - bambooH}" rx="12" ry="4" fill="#4CA694" transform="rotate(-20 84 ${175 - bambooH})" />
+            <ellipse cx="106" cy="${182 - bambooH}" rx="13" ry="4" fill="#4CA694" transform="rotate(18 106 ${182 - bambooH})" />
+            <ellipse cx="120" cy="${180 - bambooH * 0.8}" rx="11" ry="3.5" fill="#5CB8A5" transform="rotate(12 120 ${180 - bambooH * 0.8})" />
+          </g>
+
+          <!-- 選手專屬道場姓名木牌 -->
+          <g class="cursor-pointer" onclick="gardenTalk('🪧 歡迎來到「${escapeHtml(athlete.name)}」的專屬修練道場！')">
+            <rect x="26" y="156" width="4" height="30" fill="#5C3A21" />
+            <rect x="12" y="140" width="66" height="24" rx="5" fill="#FDF5E6" stroke="#8C5A2B" stroke-width="2" />
+            <text x="45" y="151" text-anchor="middle" font-size="8.5" font-weight="900" fill="#1B4948">${escapeHtml(athlete.name)}</text>
+            <text x="45" y="160" text-anchor="middle" font-size="6.5" font-weight="700" fill="#8C5A2B">${realm}</text>
+          </g>
+
+          <!-- 池塘靈蓮 + 太極錦鯉 -->
+          ${lotusSvg}
+          <g class="koi-swim cursor-pointer" onclick="gardenTalk('🐟 太極錦鯉說：動作像水流一樣綿綿不斷，不急不徐最漂亮！')">
+            <ellipse cx="380" cy="196" rx="9" ry="4" fill="#E06D53" />
+            <polygon points="371,196 364,192 364,200" fill="#F2C166" />
+          </g>
+
+          <!-- 草地搬運小螞蟻 -->
+          <g class="ant-march cursor-pointer" onclick="gardenTalk('🐜 小螞蟻說：團隊一起搬，再大的夢想都能輕鬆實現！')">
+            <circle cx="195" cy="192" r="2.2" fill="#1C1917" />
+            <circle cx="199" cy="192" r="2.5" fill="#1C1917" />
+            <circle cx="203" cy="188" r="2.5" fill="#E09F3E" />
+          </g>
+
+          <!-- 星夜螢火蟲 -->
+          ${gardenNightMode ? `
+            <circle cx="130" cy="110" r="2.5" fill="#FDE047" class="firefly" />
+            <circle cx="240" cy="95" r="2.2" fill="#FDE047" class="firefly" style="animation-delay:0.7s" />
+            <circle cx="380" cy="120" r="2.6" fill="#FDE047" class="firefly" style="animation-delay:1.3s" />
+            <circle cx="480" cy="80" r="2.1" fill="#FDE047" class="firefly" style="animation-delay:1.8s" />
+          ` : ''}
+        </svg>
+      `;
+
+      const milestones = [
+        { icon: '🏮', name: '石燈籠', req: 5, ok: hasLantern },
+        { icon: '⛩️', name: '練功涼亭', req: 10, ok: hasPavilion },
+        { icon: '⚔️', name: '專屬兵器架', req: 16, ok: hasRack },
+        { icon: '🏯', name: '登龍門牌樓', req: 24, ok: hasGate }
+      ];
+      document.getElementById('gardenUnlockBar').innerHTML = milestones.map(m => `
+        <div class="px-2.5 py-1.5 rounded-xl border flex items-center justify-between ${
+          m.ok ? 'bg-jade-mist border-jade-mid/30 text-jade-deep font-black' : 'bg-paper-bg border-paper-line text-stone-400 font-medium'
+        }">
+          <span>${m.icon} ${m.name}</span>
+          <span>${m.ok ? '✅ 已解鎖' : `需同心 ${m.req}`}</span>
+        </div>
+      `).join('');
+    }
+
+    let gardenTalkTimer = null;
+    window.gardenTalk = function(msg) {
+      playChime('soft');
+      const el = document.getElementById('gardenSpeechBubble');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (gardenTalkTimer) clearTimeout(gardenTalkTimer);
+      gardenTalkTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    };
+
+    window.toggleGardenNight = function() {
+      gardenNightMode = !gardenNightMode;
+      renderGarden(ATHLETES.find(a => a.id === currentAthleteId), getPlayerStateById(currentAthleteId));
+    };
+
+    /**
+     * 橫向拖曳・全隊 21 位選手戰隊積分卡片列
+     */
+    let isTeamDragging = false;
+    function renderTeamLeaderboard() {
+      const track = document.getElementById('teamDragTrack');
+      const filter = document.getElementById('teamFilterSelect').value;
+
+      const list = ATHLETES
+        .filter(a => filter === 'ALL' || getAgeTier(a) === filter)
+        .map(a => {
+          const st = getPlayerStateById(a.id);
+          return { athlete: a, state: st, total: st.qiPoints + st.harmonyEnergy };
+        })
+        .sort((x, y) => y.total - x.total);
+
+      track.innerHTML = list.map((item, idx) => {
+        const a = item.athlete;
+        const st = item.state;
+        const active = a.id === currentAthleteId;
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        return `
+          <div onclick="handleTeamCardClick(${a.id})" class="shrink-0 w-40 p-3 rounded-2xl border transition cursor-pointer ${
+            active
+              ? 'bg-jade-deep text-white border-amberGold-bright shadow-md'
+              : 'bg-paper-bg hover:bg-jade-mist/50 border-paper-line text-stone-800'
+          }">
+            <div class="flex items-center justify-between text-[11px] font-black">
+              <span class="${active ? 'text-amberGold-warm' : 'text-jade-mid'}">${medal}</span>
+              <span class="px-1.5 py-0.5 rounded ${active ? 'bg-white/15 text-teal-100' : 'bg-stone-200/80 text-stone-600'} text-[10px]">${a.unit}・${a.grade}</span>
+            </div>
+            <div class="text-sm font-black mt-1 truncate">${escapeHtml(a.name)}</div>
+            <div class="text-[11px] mt-1.5 flex items-center justify-between ${active ? 'text-teal-100' : 'text-stone-600'}">
+              <span>⚡${st.qiPoints} 🤝${st.harmonyEnergy}</span>
+              <span class="font-black ${active ? 'text-amberGold-warm' : 'text-jade-deep'}">${item.total}分</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.handleTeamCardClick = function(id) {
+      if (isTeamDragging) return;
+      switchAthleteById(id);
+    };
+
+    window.switchAthleteById = function(id) {
+      currentAthleteId = id;
+      kidModeManualOverride = false;
+      renderAll();
+      const a = ATHLETES.find(x => x.id === id);
+      showToast(`已切換至 ${a.name} 的修練室`, `${a.unit}・${a.grade}・${a.division}組`, '👉 繼續累積今天的氣值與同心能量！', '🥋', 'soft');
+    };
+
+    function renderMultiChildBar() {
+      const bar = document.getElementById('multiChildQuickBar');
+      bar.querySelectorAll('button').forEach(b => b.remove());
+      QUICK_SWITCH_IDS.forEach(id => {
+        const a = ATHLETES.find(x => x.id === id);
+        if (!a) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = a.id === currentAthleteId;
+        btn.className = `px-2 py-0.5 rounded-md font-bold whitespace-nowrap transition ${
+          active ? 'bg-amberGold-bright text-stone-950' : 'bg-white/10 hover:bg-white/20 text-teal-50'
+        }`;
+        btn.textContent = `${a.name}(${a.grade})`;
+        btn.onclick = () => switchAthleteById(a.id);
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderLogs(state) {
+      const ul = document.getElementById('recentLogsList');
+      ul.innerHTML = (state.logs || []).slice(0, 8).map(l => `
+        <li class="flex items-start gap-2 p-2 rounded-xl bg-paper-bg border border-paper-line/70">
+          <span class="px-1.5 py-0.5 rounded bg-jade-mist text-jade-deep font-black text-[10px] shrink-0">${escapeHtml(l.tag || '修練')}</span>
+          <span class="text-stone-700 flex-1 leading-snug">${escapeHtml(l.text)}</span>
+          <span class="text-[10px] text-stone-400 shrink-0">${escapeHtml(l.time)}</span>
+        </li>
+      `).join('');
+    }
+
+    /**
+     * 總教練戰情視角渲染（?role=coach 或頁尾入口開啟）
+     */
+    function renderCoachCommandView() {
+      const section = document.getElementById('coachCommandSection');
+      section.classList.toggle('hidden', !coachViewMode);
+      if (!coachViewMode) return;
+
+      let totalQi = 0, totalHarm = 0, pendingCount = 0, approvedCount = 0, activeCount = 0;
+      const enriched = ATHLETES.map(a => {
+        const st = getPlayerStateById(a.id);
+        totalQi += st.qiPoints;
+        totalHarm += st.harmonyEnergy;
+        if (st.coachReviewStatus === 'pending') pendingCount += 1;
+        if (st.coachReviewStatus === 'approved') approvedCount += 1;
+        if (st.qiPoints + st.harmonyEnergy > 15) activeCount += 1;
+        return { athlete: a, state: st, tier: getAgeTier(a) };
+      });
+
+      document.getElementById('coachKpiSummary').innerHTML = `
+        <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
+          <div class="text-teal-200 font-bold">全隊累積總能量</div>
+          <div class="text-lg font-black text-amberGold-warm mt-0.5">${totalQi + totalHarm} <span class="text-[11px] text-white font-normal">(氣${totalQi}/同${totalHarm})</span></div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
+          <div class="text-teal-200 font-bold">啟動加練熱度</div>
+          <div class="text-lg font-black text-emerald-300 mt-0.5">${activeCount} / 21 <span class="text-[11px] text-white font-normal">位選手</span></div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
+          <div class="text-teal-200 font-bold">待套路驗收簽核</div>
+          <div class="text-lg font-black text-amber-300 mt-0.5">${pendingCount} <span class="text-[11px] text-white font-normal">件 (已核 ${approvedCount})</span></div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
+          <div class="text-teal-200 font-bold">三層戰隊結構</div>
+          <div class="text-xs font-black text-white mt-1">高 2・國 10(彰泰5)・小 9</div>
+        </div>
+      `;
+
+      const filterVal = document.getElementById('coachTierFilter').value;
+      const filtered = enriched.filter(x => {
+        if (filterVal === 'ALL') return true;
+        if (filterVal === 'PENDING') return x.state.coachReviewStatus === 'pending';
+        return x.tier === filterVal;
+      }).sort((a, b) => (b.state.qiPoints + b.state.harmonyEnergy) - (a.state.qiPoints + a.state.harmonyEnergy));
+
+      document.getElementById('coachRosterTableBody').innerHTML = filtered.map(({ athlete, state, tier }) => {
+        const track = TRAINING_TRACKS.find(t => t.id === state.trainingTrack) || TRAINING_TRACKS[0];
+        const tag = tier === 'senior' ? '👑高' : tier === 'junior' ? '⚡國' : '🌱小';
+        const statusHtml = state.coachReviewStatus === 'approved'
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✅ 已簽核</span>'
+          : state.coachReviewStatus === 'pending'
+            ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">⏳ 待套路驗收</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">自主</span>';
+        return `
+          <tr class="hover:bg-teal-50/50">
+            <td class="py-2 px-2.5 font-bold whitespace-nowrap">${tag} ${escapeHtml(athlete.name)} <span class="text-[10px] text-stone-500 font-normal">(${athlete.unit}・${athlete.grade})</span></td>
+            <td class="py-2 px-2.5 whitespace-nowrap text-stone-600">${track.short}</td>
+            <td class="py-2 px-2.5 font-black text-jade-deep whitespace-nowrap">⚡${state.qiPoints} / 🤝${state.harmonyEnergy}</td>
+            <td class="py-2 px-2.5 whitespace-nowrap text-stone-600">🎴${(state.unlockedCardIds || []).length} ・ 🪞${state.mirrorPoints}</td>
+            <td class="py-2 px-2.5 whitespace-nowrap">${statusHtml}</td>
+            <td class="py-2 px-2.5 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="coachToggleApprove(${athlete.id})" class="px-2 py-1 rounded-lg ${state.coachReviewStatus === 'approved' ? 'bg-stone-200 text-stone-700' : 'bg-emerald-600 text-white'} text-[11px] font-bold">
+                ${state.coachReviewStatus === 'approved' ? '取消' : '✅ 簽核'}
+              </button>
+              <button type="button" onclick="switchAthleteById(${athlete.id})" class="px-2 py-1 rounded-lg bg-jade-deep text-white text-[11px] font-bold">檢視</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const notes = [];
+      enriched.forEach(({ athlete, state }) => {
+        if (state.systemLinkNote) notes.push({ name: athlete.name, tag: '系統思考', text: state.systemLinkNote });
+        (state.logs || []).forEach(l => {
+          if (l.tag === '魔鏡陣') notes.push({ name: athlete.name, tag: '魔鏡覺察', text: l.text });
+        });
+      });
+      document.getElementById('coachMindsetFeed').innerHTML = notes.length > 0
+        ? notes.slice(0, 6).map(n => `
+            <div class="p-2.5 rounded-xl bg-white/95 text-stone-800">
+              <div class="flex justify-between text-[10px] font-bold text-jade-deep mb-0.5">
+                <span>👤 ${escapeHtml(n.name)}</span>
+                <span class="px-1.5 rounded bg-amberGold-cream text-amber-900">${n.tag}</span>
+              </div>
+              <p class="text-xs text-stone-700 leading-snug">${escapeHtml(n.text)}</p>
+            </div>
+          `).join('')
+        : '<div class="col-span-full text-teal-100/80">尚無新增魔鏡或系統思考文字紀錄。</div>';
+    }
+
+    /**
+     * =========================================================================
+     * 6. 互動動作處理函式 (打卡、路徑集章、分齡互動、抽卡、教練簽核、圖片上傳)
+     * =========================================================================
+     */
+    window.selectRole = function(roleId) {
+      const r = ROLES.find(x => x.id === roleId);
+      updateCurrentState(s => {
+        s.roleId = roleId;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}轉職為【${r.name}】（天賦：${r.bonusText}）`, tag: '角色流派' });
+      });
+      showToast(`已切換為「${r.icon} ${r.name}」`, `被動天賦生效：${r.bonusText}`, '👉 試著完成對應任務領取額外加成！', r.icon, 'success');
+    };
+
+    window.changeTrainingTrack = function(trackId) {
+      const t = TRAINING_TRACKS.find(x => x.id === trackId);
+      updateCurrentState(s => {
+        s.trainingTrack = trackId;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}設定訓練路徑為【${t.short}】`, tag: '訓練路徑' });
+      });
+      showToast(`已切換路徑：${t.short}`, '每週主武印人人同分，照自己的節奏穩穩前進！', '👉 點擊主武印按鈕蓋下本週金色印章', '🗓️', 'success');
+    };
+
+    window.stampWeeklyMain = function() {
+      const wk = getWeekKey();
+      const st = getPlayerStateById(currentAthleteId);
+      if ((st.weeklyStamps || []).includes(wk)) {
+        showToast('本週主武印已經蓋過囉！', '很棒的穩定節奏，明天繼續日常打卡', '👉 可以挑戰 48 小時趁熱複習', '🏅', 'soft');
+        return;
+      }
+      updateCurrentState(s => {
+        s.weeklyStamps = s.weeklyStamps || [];
+        s.weeklyStamps.push(wk);
+        s.qiPoints += 2;
+        s.harmonyEnergy += 1;
+        s.drawTickets += 1;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}蓋下本週金色主武印（${wk}），氣值 +2、同心 +1、抽卡券 +1`, tag: '每週武印' });
+      });
+      celebrateAtCenter('🏅 主武印 +2氣 +1同心');
+      showToast('本週金色主武印蓋章成功！', '修練氣值 +2、同心能量 +1、抽卡券 +1', '👉 看看修練園建築是不是又離解鎖更近了！', '🏅', 'success');
+    };
+
+    window.stampWeeklyDouble = function() {
+      const wk = getWeekKey();
+      const st = getPlayerStateById(currentAthleteId);
+      if ((st.weeklyDoubleBonus || []).includes(wk)) return;
+      updateCurrentState(s => {
+        s.weeklyDoubleBonus = s.weeklyDoubleBonus || [];
+        s.weeklyDoubleBonus.push(wk);
+        s.harmonyEnergy += 1;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}蓋下週六雙修精進章（${wk}），同心能量 +1`, tag: '雙修精進' });
+      });
+      celebrateAtCenter('⚡ 雙修 +1同心');
+      showToast('週六雙修精進章完成！', '肯定你多上一堂課的毅力，同心能量 +1！', '👉 記得回家伸展放鬆肌肉喔', '⚡', 'success');
+    };
+
+    window.stampReview48h = function() {
+      const wk = getWeekKey();
+      const st = getPlayerStateById(currentAthleteId);
+      if ((st.weeklyReview48h || []).includes(wk)) return;
+      updateCurrentState(s => {
+        s.weeklyReview48h = s.weeklyReview48h || [];
+        s.weeklyReview48h.push(wk);
+        s.qiPoints += 1;
+        s.drawTickets += 1;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}完成「課後 48 小時趁熱複習」，氣值 +1、抽卡券 +1`, tag: '趁熱複習' });
+      });
+      celebrateAtCenter('+1氣 +1券');
+      showToast('黃金 48 小時複習達成！', '把課堂提醒化成肌肉記憶，氣值 +1、抽卡券 +1', '👉 去魔鏡陣把老師的提醒記下來吧', '⚡', 'success');
+    };
+
+    window.logDailyPractice = function(kind) {
+      const st = getPlayerStateById(currentAthleteId);
+      const daily = ensureDaily(st);
+      const isRoutine = kind === 'routine';
+      if ((isRoutine ? daily.routineCount : daily.basicCount) >= 2) {
+        showToast(`今日${isRoutine ? '套路' : '基本功'}已達 2 次上限`, '休息與恢復也是變強的關鍵！明天繼續累積', '👉 可以去做 10 秒定勢呼吸或抽心法卡', '🌿', 'soft');
+        return;
+      }
+      const bonus = (isRoutine && st.roleId === 'weapon') || (!isRoutine && st.roleId === 'fist') ? 1 : 0;
+      const gain = 1 + bonus;
+      updateCurrentState(s => {
+        const d = ensureDaily(s);
+        if (isRoutine) d.routineCount += 1;
+        else d.basicCount += 1;
+        s.qiPoints += gain;
+        s.drawTickets += 1;
+        s.logs.unshift({
+          time: getNowLabel(),
+          text: `${actorPrefix()}完成【${isRoutine ? '套路演練' : '基本功與控腿'}】打卡，氣值 +${gain}、抽卡券 +1`,
+          tag: '晨光練功'
+        });
+      });
+      celebrateAtCenter(`+${gain}氣 +1券`);
+      showToast(`打卡成功！氣值 +${gain}、抽卡券 +1`, bonus ? '觸發角色流派被動天賦額外 +1 氣值！' : '每天穩穩練一點，基本功越扎越深', '👉 去第四關用抽卡券抽張武學卡吧！', isRoutine ? '🥋' : '🦵', 'success');
+    };
+
+    window.saveMirrorNote = function(text) {
+      const val = String(text || '').trim();
+      if (!val) {
+        showToast('先寫下一點小發現吧！', '哪怕只是「呼吸放慢了」都是很棒的覺察', '👉 低年級可直接點上方快捷按鈕', '🪞', 'soft');
+        return;
+      }
+      const st = getPlayerStateById(currentAthleteId);
+      const gain = st.roleId === 'explorer' ? 3 : 2;
+      updateCurrentState(s => {
+        s.qiPoints += gain;
+        s.mirrorPoints += 1;
+        s.drawTickets += 1;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}魔鏡發現：${val}（+${gain}氣值/+1券）`, tag: '魔鏡陣' });
+      });
+      celebrateAtCenter(`+${gain}氣 +1券`);
+      showToast(`魔鏡點數 +1、氣值 +${gain}！`, '看見不一樣，就是突破舊慣性的開始', '👉 也可以送請教練或學長姐進行套路驗收', '🪞', 'success');
+    };
+
+    window.submitMirrorInput = function() {
+      const input = document.getElementById('mirrorInput');
+      if (!input) return;
+      saveMirrorNote(input.value);
+      input.value = '';
+    };
+
+    window.requestCoachReview = function() {
+      updateCurrentState(s => {
+        s.qiPoints += 3;
+        s.harmonyEnergy += 1;
+        if (s.coachReviewStatus !== 'approved') s.coachReviewStatus = 'pending';
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}送出「套路驗收」申請（+3氣值/+1同心）`, tag: '套路驗收' });
+      });
+      celebrateAtCenter('+3氣 +1同心');
+      showToast('已送出套路驗收申請！', '高中組小助教或總教練會幫你確認簽核', '👉 試試看切換到趙冠穎或陳彥廷體驗學長簽核！', '✍️', 'success');
+    };
+
+    window.triggerSafeRetry = function() {
+      updateCurrentState(s => {
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}啟動「安全試錯 (0扣分)」：深呼吸重新調整重心`, tag: '安全試錯' });
+      });
+      showToast('安全試錯區：0 扣分！', '失誤只是身體給我們的調整線索，放慢再試一次就好', '👉 挑一招最舒服的動作重打一次', '🛡️', 'soft');
+    };
+
+    window.completeTeamTask = function(key, label, qi, harm) {
+      const st = getPlayerStateById(currentAthleteId);
+      if (st.completedTasks[key]) {
+        showToast('這項團隊任務已完成囉！', '謝謝你幫戰隊累積同心能量', '👉 看看修練園有沒有解鎖新建築', '✅', 'soft');
+        return;
+      }
+      const extraH = st.roleId === 'push' ? 1 : 0;
+      updateCurrentState(s => {
+        s.completedTasks[key] = true;
+        s.qiPoints += qi;
+        s.harmonyEnergy += (harm + extraH);
+        s.drawTickets += 1;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}完成【${label}】，氣值 +${qi}、同心 +${harm + extraH}、抽卡券 +1`, tag: '同心結' });
+      });
+      celebrateAtCenter(`+${qi}氣 +${harm + extraH}同心`);
+      showToast(`戰隊能量提升！同心 +${harm + extraH}`, `已完成「${label}」並獲得抽卡券 +1`, '👉 前往修練園看看建築進度！', '🤝', 'success');
+    };
+
+    /**
+     * 平衡版抽卡系統（每日免費 1 抽 + 練功抽卡券 單抽/五連抽保底新卡）
+     */
+    window.drawWisdomCards = function(mode) {
+      const st = getPlayerStateById(currentAthleteId);
+      const daily = ensureDaily(st);
+      let count = 1;
+      let cost = 0;
+
+      if (mode === 'free') {
+        if (daily.freeDrawUsed) {
+          showToast('今日免費抽已使用囉！', '完成練功打卡、定勢計時或魔鏡記錄就能賺取抽卡券', '👉 去第一關打卡賺抽卡券吧！', '🎟️', 'soft');
+          return;
+        }
+        count = 1;
+        cost = 0;
+      } else if (mode === 'single') {
+        if (st.drawTickets < 1) {
+          showToast('抽卡券不足（需要 1 張）', '先去打一套拳、做 10 秒定勢或寫魔鏡發現就能領抽卡券！', '👉 實際練功就能換抽卡券喔', '🎟️', 'soft');
+          return;
+        }
+        count = 1;
+        cost = 1;
+      } else if (mode === 'five') {
+        if (st.drawTickets < 5) {
+          showToast(`五連抽需要 5 張券（目前 ${st.drawTickets} 張）`, '多累積幾次打卡或定勢計時就能兌換保底新卡禮包！', '👉 也可以先用 1 張券單抽試試手氣', '✨', 'soft');
+          return;
+        }
+        count = 5;
+        cost = 5;
+      }
+
+      const unlockedSet = new Set(st.unlockedCardIds || []);
+      const drawn = [];
+      let newlyUnlocked = 0;
+
+      for (let i = 0; i < count; i++) {
+        let pool = WISDOM_CARDS_100;
+        if (mode === 'five' && i === count - 1 && newlyUnlocked === 0) {
+          const locked = WISDOM_CARDS_100.filter(c => !unlockedSet.has(c.id));
+          if (locked.length > 0) pool = locked;
+        }
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        const isNew = !unlockedSet.has(picked.id);
+        if (isNew) {
+          unlockedSet.add(picked.id);
+          newlyUnlocked += 1;
+        }
+        drawn.push({ card: picked, isNew });
+      }
+
+      updateCurrentState(s => {
+        const d = ensureDaily(s);
+        if (mode === 'free') d.freeDrawUsed = true;
+        s.drawTickets -= cost;
+        s.unlockedCardIds = Array.from(unlockedSet);
+        s.qiPoints += newlyUnlocked;
+        s.harmonyEnergy += 1;
+        s.logs.unshift({
+          time: getNowLabel(),
+          text: `${actorPrefix()}抽取 ${count} 張武學心法卡，新解鎖 ${newlyUnlocked} 張（+${newlyUnlocked}氣值/+1同心）`,
+          tag: '秘笈抽卡'
+        });
+      });
+
+      document.getElementById('drawModalTitle').textContent =
+        mode === 'five' ? `✨ 五連抽結果（新解鎖 ${newlyUnlocked} 張！）` : `🎴 抽中武學心法卡`;
+      document.getElementById('drawCardsBody').innerHTML = drawn.map(({ card, isNew }) => `
+        <div class="p-3.5 rounded-2xl border ${isNew ? 'bg-amberGold-cream border-amberGold-bright' : 'bg-paper-bg border-paper-line'} space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-black">
+            <span class="px-2 py-0.5 rounded-full bg-jade-deep text-amberGold-warm">${card.category} #${String(card.id).padStart(3, '0')}</span>
+            <span class="${isNew ? 'text-coral-warm' : 'text-stone-400'}">${isNew ? '🆕 NEW! (+1氣值)' : '已收錄（溫故知新）'}</span>
+          </div>
+          <div class="text-sm font-serif font-black text-jade-deep pt-1">${escapeHtml(card.quote)}</div>
+          <p class="text-xs text-stone-600 leading-relaxed">💡 ${escapeHtml(card.tip)}</p>
+        </div>
+      `).join('');
+      document.getElementById('drawResultModal').classList.remove('hidden');
+
+      playChime('card');
+      FxEngine.spawn(window.innerWidth * 0.3, window.innerHeight * 0.35, 18);
+      FxEngine.spawn(window.innerWidth * 0.7, window.innerHeight * 0.35, 18);
+    };
+
+    window.saveReflection = function(text) {
+      const val = String(text || '').trim();
+      if (!val) return;
+      const st = getPlayerStateById(currentAthleteId);
+      const extraH = st.roleId === 'push' ? 1 : 0;
+      updateCurrentState(s => {
+        s.qiPoints += 2;
+        s.harmonyEnergy += (1 + extraH);
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}共學筆記：${val}（+2氣/+${1 + extraH}同心）`, tag: '共學筆記' });
+      });
+      celebrateAtCenter('+2氣值');
+      showToast('共學筆記已收錄！', '你的觀察能帶給團隊很棒的靈感', '👉 去看看第五關的觀星心流吧', '💬', 'success');
+    };
+
+    window.submitReflectionInput = function() {
+      const input = document.getElementById('reflectionInput');
+      if (!input || !input.value.trim()) {
+        showToast('寫下一句心得或建議吧！', '分享甘苦就是很棒的共學', '👉 低年級可直接點快捷短語', '💬', 'soft');
+        return;
+      }
+      saveReflection(input.value);
+      input.value = '';
+    };
+
+    window.completeFlowChallenge = function() {
+      const st = getPlayerStateById(currentAthleteId);
+      const daily = ensureDaily(st);
+      if (daily.flowChallengeDone) {
+        showToast('今日心流微挑戰已完成！', '明天再依狀態選擇 +4% / +6% / +8%', '👉 去修練園採集每日露珠吧', '⚡', 'soft');
+        return;
+      }
+      const info = FLOW_MODES[st.flowLevel] || FLOW_MODES[6];
+      updateCurrentState(s => {
+        ensureDaily(s).flowChallengeDone = true;
+        s.qiPoints += info.qi;
+        s.drawTickets += info.ticket;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}完成【${info.label}】微挑戰，氣值 +${info.qi}、抽卡券 +${info.ticket}`, tag: '心流突破' });
+      });
+      celebrateAtCenter(`+${info.qi}氣 +${info.ticket}券`);
+      showToast(`${info.label} 挑戰成功！`, `獲得修練氣值 +${info.qi}、抽卡券 +${info.ticket}`, '👉 明天繼續維持這股順暢手感！', '🌊', 'success');
+    };
+
+    window.saveSystemNote = function() {
+      const input = document.getElementById('systemThinkInput');
+      const val = (input?.value || '').trim();
+      if (!val) {
+        showToast('試著寫下你的系統小發現', '觀察呼吸、重心與套路之間的連動', '👉 例如：呼吸放慢後，控腿就穩多了', '🔗', 'soft');
+        return;
+      }
+      const st = getPlayerStateById(currentAthleteId);
+      const gain = st.roleId === 'explorer' ? 3 : 2;
+      updateCurrentState(s => {
+        s.systemLinkNote = val;
+        s.qiPoints += gain;
+        s.harmonyEnergy += 1;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}系統思考：${val}（+${gain}氣/+1同心）`, tag: '觀星台' });
+      });
+      celebrateAtCenter(`+${gain}氣 +1同心`);
+      showToast('系統思考連線成功！', '看見整體關聯是高手的心法思維', '👉 去第六關選定出征自然座右銘', '🧠', 'success');
+    };
+
+    window.selectNature = function(id) {
+      const item = NATURE_INSIGHTS.find(x => x.id === id);
+      updateCurrentState(s => {
+        s.selectedNature = id;
+        s.qiPoints += 2;
+        s.harmonyEnergy += 1;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}選定出征自然座右銘：【${item.title}】（+2氣/+1同心）`, tag: '自然問道' });
+      });
+      celebrateAtCenter('+2氣 +1同心');
+      showToast(`出征座右銘：${item.title}`, item.desc, '👉 帶著這股力量前進 116/3/7 臺北體育館！', item.icon, 'card');
+    };
+
+    // 分齡專屬互動函式
+    window.seniorApproveJunior = function(juniorId) {
+      const senior = ATHLETES.find(a => a.id === currentAthleteId);
+      const junior = ATHLETES.find(a => a.id === juniorId);
+      if (!junior) return;
+      const all = loadAllStates();
+      const jSt = getPlayerStateById(juniorId);
+      jSt.coachReviewStatus = 'approved';
+      jSt.qiPoints += 2;
+      jSt.harmonyEnergy += 1;
+      jSt.logs.unshift({ time: getNowLabel(), text: `【小助教 ${senior.name} 簽核通過】套路驗收確認！（+2氣/+1同心）`, tag: '學長簽核' });
+      all[juniorId] = jSt;
+
+      const sSt = getPlayerStateById(currentAthleteId);
+      sSt.harmonyEnergy += 2;
+      sSt.drawTickets += 1;
+      sSt.logs.unshift({ time: getNowLabel(), text: `擔任小助教完成 ${junior.name} 套路驗收（+2同心/+1抽卡券）`, tag: '小助教' });
+      all[currentAthleteId] = sSt;
+
+      saveAllStates(all);
+      renderAll();
+      celebrateAtCenter('👑 +2同心 +1券');
+      showToast(`已核准 ${junior.name} 套路驗收！`, '謝謝學長姐帶領學弟妹！獲得同心能量 +2、抽卡券 +1', '👉 薪火相傳是團隊最強的底氣', '👑', 'success');
+    };
+
+    window.claimExamKeep = function() {
+      const st = getPlayerStateById(currentAthleteId);
+      if (ensureDaily(st).examKeepDone) return;
+      updateCurrentState(s => {
+        ensureDaily(s).examKeepDone = true;
+        s.qiPoints += 2;
+        s.drawTickets += 1;
+        s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}完成「段考週 15 分鐘保級練功」（+2氣/+1券）`, tag: '段考保級' });
+      });
+      celebrateAtCenter('📚 +2氣 +1券');
+      showToast('段考週保級成功！', '課業與練功兼顧，氣值 +2、抽卡券 +1', '👉 念書累了起來拉筋站定勢最有效！', '📚', 'success');
+    };
+
+    window.doPartnerDrill = function(partnerId) {
+      const st = getPlayerStateById(currentAthleteId);
+      if (ensureDaily(st).partnerDrillDone) return;
+      const partner = ATHLETES.find(a => a.id === partnerId);
+      const all = loadAllStates();
+      const mySt = getPlayerStateById(currentAthleteId);
+      ensureDaily(mySt).partnerDrillDone = true;
+      mySt.harmonyEnergy += 2;
+      mySt.drawTickets += 1;
+      mySt.logs.unshift({ time: getNowLabel(), text: `與搭檔 ${partner.name} 完成「雙人推手聽勁對練」（+2同心/+1券）`, tag: '推手搭檔' });
+      all[currentAthleteId] = mySt;
+
+      const pSt = getPlayerStateById(partnerId);
+      pSt.harmonyEnergy += 1;
+      pSt.logs.unshift({ time: getNowLabel(), text: `收到搭檔 ${ATHLETES.find(a => a.id === currentAthleteId).name} 推手對練連動（+1同心）`, tag: '推手搭檔' });
+      all[partnerId] = pSt;
+
+      saveAllStates(all);
+      renderAll();
+      celebrateAtCenter('☯️ 雙人 +2同心');
+      showToast(`與 ${partner.name} 雙人聽勁完成！`, '自己 +2 同心能量 +1 抽卡券，搭檔也同步 +1 同心！', '👉 默契越來越好囉！', '☯️', 'success');
+    };
+
+    window.claimParentHighFive = function() {
+      const st = getPlayerStateById(currentAthleteId);
+      if (ensureDaily(st).parentHighFiveDone) return;
+      updateCurrentState(s => {
+        ensureDaily(s).parentHighFiveDone = true;
+        s.qiPoints += 2;
+        s.harmonyEnergy += 1;
+        s.drawTickets += 1;
+        s.logs.unshift({ time: getNowLabel(), text: `完成「親子共練 5 分鐘擊掌挑戰」（+2氣/+1同心/+1券）`, tag: '親子共練' });
+      });
+      celebrateAtCenter('🙌 +2氣 +1同心');
+      showToast('耶！親子共練 5 分鐘擊掌成功！', '獲得修練氣值 +2、同心能量 +1、抽卡券 +1', '👉 快去抽一張武學好卡看看吧！', '🙌', 'card');
+    };
+
+    window.coachToggleApprove = function(athleteId) {
+      const athlete = ATHLETES.find(a => a.id === athleteId);
+      if (!athlete) return;
+      const all = loadAllStates();
+      const st = getPlayerStateById(athleteId);
+      const next = st.coachReviewStatus === 'approved' ? 'none' : 'approved';
+      st.coachReviewStatus = next;
+      if (next === 'approved') {
+        st.qiPoints += 2;
+        st.harmonyEnergy += 1;
+        st.logs.unshift({ time: getNowLabel(), text: '【總教練簽核通過】套路驗收確認（+2氣/+1同心）', tag: '總教練簽核' });
+      }
+      all[athleteId] = st;
+      saveAllStates(all);
+      renderAll();
+      showToast(next === 'approved' ? `已核准 ${athlete.name} 套路驗收` : `已取消 ${athlete.name} 簽核`, '全隊戰情表已即時更新', '👉 可匯出 CSV 留存紀錄', '🧭', 'success');
+    };
+
+    function exportCoachCsv() {
+      const headers = ['序號', '姓名', '單位', '學齡', '組別', '拳術', '器械對練', '訓練路徑', '修練氣值', '同心能量', '總積分', '圖鑑張數', '魔鏡點數', '套路驗收簽核'];
+      const rows = ATHLETES.map(a => {
+        const st = getPlayerStateById(a.id);
+        const track = TRAINING_TRACKS.find(t => t.id === st.trainingTrack) || TRAINING_TRACKS[0];
+        return [
+          a.id, a.name, a.unit, a.grade, a.division, a.fist, `"${a.weapon}"`,
+          track.short, st.qiPoints, st.harmonyEnergy, st.qiPoints + st.harmonyEnergy,
+          (st.unlockedCardIds || []).length, st.mirrorPoints, st.coachReviewStatus
+        ].join(',');
+      });
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '2027青年盃全隊21人戰情總表.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出全隊 CSV 戰情總表', '可直接用 Excel 開啟檢視 21 位選手進度', '👉 方便教練團會議對照', '📥', 'success');
+    }
+
+    // 百卡圖鑑彈窗渲染
+    function renderCardBook() {
+      const st = getPlayerStateById(currentAthleteId);
+      const unlocked = new Set(st.unlockedCardIds || []);
+      document.getElementById('cardBookProgressText').textContent =
+        `已收集 ${unlocked.size} / 100 張心法卡（實際練功賺取抽卡券即可持續解鎖！）`;
+
+      const cats = ['ALL', ...WISDOM_CATEGORIES];
+      document.getElementById('cardCategoryTabs').innerHTML = cats.map(c => `
+        <button type="button" onclick="filterCardBook('${c}')" class="px-3 py-1 rounded-xl font-black whitespace-nowrap transition ${
+          currentCardBookCategory === c ? 'bg-jade-deep text-amberGold-warm' : 'bg-paper-bg text-stone-600 border border-paper-line'
+        }">${c === 'ALL' ? '全部 (100)' : c}</button>
+      `).join('');
+
+      const list = currentCardBookCategory === 'ALL'
+        ? WISDOM_CARDS_100
+        : WISDOM_CARDS_100.filter(c => c.category === currentCardBookCategory);
+
+      document.getElementById('cardBookGrid').innerHTML = list.map(c => {
+        const owned = unlocked.has(c.id);
+        return `
+          <div class="p-3 rounded-2xl border ${owned ? 'bg-amberGold-cream/60 border-amberGold-bright/60' : 'bg-stone-100/70 border-stone-200 opacity-70'}">
+            <div class="flex items-center justify-between text-[10px] font-black mb-1">
+              <span class="px-2 py-0.5 rounded-full ${owned ? 'bg-jade-deep text-amberGold-warm' : 'bg-stone-300 text-stone-600'}">${c.category} #${String(c.id).padStart(3, '0')}</span>
+              <span>${owned ? '✅ 已收錄' : '🔒 未解鎖'}</span>
+            </div>
+            <div class="text-xs font-serif font-black ${owned ? 'text-jade-deep' : 'text-stone-400'}">${owned ? escapeHtml(c.quote) : '？？？ 練功抽卡解鎖這張心法卡'}</div>
+            ${owned ? `<p class="text-[11px] text-stone-600 mt-1 leading-snug">${escapeHtml(c.tip)}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.filterCardBook = function(cat) {
+      currentCardBookCategory = cat;
+      renderCardBook();
+    };
+
+    // 頭像圖片壓縮並存入 localStorage（支援檔案選取、拖曳、Ctrl+V 貼上）
+    function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 480;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+
+          const map = loadPortraits();
+          map[currentAthleteId] = { dataUrl, crop: 'full' };
+          savePortraits(map);
+          renderPortrait(currentAthleteId);
+          showToast('已換上專屬頭像！', '可使用下方「整張／上半／下半」微調構圖並已自動保存', '👉 隨時也能點 ↩ 還原預設武印', '📷', 'success');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /**
+     * =========================================================================
+     * 7. DOM 初始化與全部事件綁定
+     * =========================================================================
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const pName = params.get('player');
+        if (pName) {
+          const matched = ATHLETES.find(a => a.name === pName.trim());
+          if (matched) currentAthleteId = matched.id;
+        }
+        if (params.get('role') === 'coach') {
+          coachViewMode = true;
+        }
+      } catch (e) {}
+
+      // 青年盃倒數天數 (116/3/7 = 2027-03-07)
+      const diffDays = Math.max(0, Math.ceil((new Date('2027-03-07T08:00:00+08:00') - new Date()) / 86400000));
+      document.getElementById('countdownBadge').textContent = `距出征 ${diffDays} 天`;
+
+      // 填入 21 位選手精簡下拉選單
+      const selectEl = document.getElementById('athleteSelect');
+      selectEl.innerHTML = ATHLETES.map(a => `<option value="${a.id}" class="text-stone-900">${a.id}. ${a.name}</option>`).join('');
+      selectEl.addEventListener('change', e => switchAthleteById(Number(e.target.value)));
+
+      // 音效開關
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+        document.getElementById('soundLabel').textContent = soundEnabled ? '音效' : '靜音';
+        if (soundEnabled) playChime('success');
+      });
+
+      // 家長陪伴模式
+      document.getElementById('guardianModeBtn').addEventListener('click', () => {
+        guardianMode = !guardianMode;
+        const btn = document.getElementById('guardianModeBtn');
+        btn.textContent = guardianMode ? '👨‍👩‍👧 家長陪伴：開' : '👨‍👩‍👧 家長陪伴：關';
+        btn.className = guardianMode
+          ? 'px-2.5 py-1 rounded-lg bg-amberGold-bright text-stone-950 font-black transition'
+          : 'px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-teal-50 font-bold transition';
+      });
+
+      // 低齡免打字手動覆寫
+      document.getElementById('kidModeBtn').addEventListener('click', () => {
+        kidModeManualOverride = true;
+        kidMode = !kidMode;
+        renderAll();
+      });
+
+      // 個人連結與 QR Code 共用同一個選手入口。
+      window.getPlayerShareDetails = () => {
+        const athlete = ATHLETES.find(a => a.id === currentAthleteId) || ATHLETES[0];
+        const url = new URL('./index.html', window.location.href);
+        url.searchParams.set('player', athlete.name);
+        return { name: athlete.name, url: url.toString() };
+      };
+
+      // 複製選手專屬連結（相容 iframe 使用 execCommand）
+      document.getElementById('copyPlayerUrlBtn').addEventListener('click', () => {
+        const { name, url } = window.getPlayerShareDetails();
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        showToast(`已複製「${name}」專屬連結！`, '貼到 LINE 群組或加入手機主畫面即可一鍵開啟', '👉 家人也能點開一起加油！', '🔗', 'success');
+      });
+
+      // 定勢計時器事件
+      document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => TimerEngine.setPreset(Number(btn.dataset.sec)));
+      });
+      document.getElementById('timerStartBtn').addEventListener('click', () => TimerEngine.toggleStart());
+      document.getElementById('timerResetBtn').addEventListener('click', () => TimerEngine.reset());
+
+      // 心流檔位按鈕
+      document.querySelectorAll('.flow-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const lvl = Number(btn.dataset.flow);
+          updateCurrentState(s => { s.flowLevel = lvl; });
+          const info = FLOW_MODES[lvl];
+          showToast(`已切換心流檔位：${info.label}`, info.desc, '👉 前往第五關完成今日微挑戰！', '🌊', 'success');
+        });
+      });
+
+      // 修練園按鈕
+      document.getElementById('toggleNightBtn').addEventListener('click', toggleGardenNight);
+      document.getElementById('collectDewBtn').addEventListener('click', () => {
+        const st = getPlayerStateById(currentAthleteId);
+        if (ensureDaily(st).dewCollected) return;
+        updateCurrentState(s => {
+          ensureDaily(s).dewCollected = true;
+          s.qiPoints += 1;
+          s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}在修練園採集每日靈竹露珠（+1氣值）`, tag: '修練園' });
+        });
+        celebrateAtCenter('💧 +1氣值');
+        gardenTalk('💧 採集成功！竹林吸收了滿滿的清晨元氣，氣值 +1！');
+      });
+
+      // 頭像上傳、拖曳、Ctrl+V 貼上、裁切與還原
+      const fileInput = document.getElementById('portraitFileInput');
+      const dropZone = document.getElementById('portraitDropZone');
+      document.getElementById('uploadPortraitBtn').addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', e => {
+        if (e.target.files?.[0]) handleImageFile(e.target.files[0]);
+        e.target.value = '';
+      });
+      dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('ring-4', 'ring-amberGold-bright'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('ring-4', 'ring-amberGold-bright'));
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('ring-4', 'ring-amberGold-bright');
+        if (e.dataTransfer.files?.[0]) handleImageFile(e.dataTransfer.files[0]);
+      });
+      window.addEventListener('paste', e => {
+        const items = e.clipboardData?.items || [];
+        for (const it of items) {
+          if (it.type.startsWith('image/')) {
+            handleImageFile(it.getAsFile());
+            break;
+          }
+        }
+      });
+      document.querySelectorAll('.crop-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const map = loadPortraits();
+          if (!map[currentAthleteId]) return;
+          map[currentAthleteId].crop = btn.dataset.crop;
+          savePortraits(map);
+          renderPortrait(currentAthleteId);
+        });
+      });
+      document.getElementById('resetPortraitBtn').addEventListener('click', () => {
+        const map = loadPortraits();
+        delete map[currentAthleteId];
+        savePortraits(map);
+        renderPortrait(currentAthleteId);
+        showToast('已還原預設武印頭像', '隨時可再上傳或貼上新照片', '👉 保持帥氣上陣！', '↩', 'soft');
+      });
+
+      // 橫向拖曳 21 人戰隊積分列
+      const dragTrack = document.getElementById('teamDragTrack');
+      let startX = 0, startScroll = 0, mouseDown = false;
+      dragTrack.addEventListener('mousedown', e => {
+        mouseDown = true;
+        isTeamDragging = false;
+        startX = e.pageX - dragTrack.offsetLeft;
+        startScroll = dragTrack.scrollLeft;
+        dragTrack.classList.add('dragging');
+      });
+      window.addEventListener('mouseup', () => {
+        mouseDown = false;
+        dragTrack.classList.remove('dragging');
+        setTimeout(() => { isTeamDragging = false; }, 60);
+      });
+      dragTrack.addEventListener('mousemove', e => {
+        if (!mouseDown) return;
+        const x = e.pageX - dragTrack.offsetLeft;
+        if (Math.abs(x - startX) > 6) isTeamDragging = true;
+        dragTrack.scrollLeft = startScroll - (x - startX);
+      });
+      document.getElementById('teamScrollLeftBtn').addEventListener('click', () => dragTrack.scrollBy({ left: -260, behavior: 'smooth' }));
+      document.getElementById('teamScrollRightBtn').addEventListener('click', () => dragTrack.scrollBy({ left: 260, behavior: 'smooth' }));
+      document.getElementById('teamFilterSelect').addEventListener('change', renderTeamLeaderboard);
+
+      // 彈窗控制
+      document.getElementById('closeDrawModalBtn').addEventListener('click', () => document.getElementById('drawResultModal').classList.add('hidden'));
+      document.getElementById('confirmDrawModalBtn').addEventListener('click', () => document.getElementById('drawResultModal').classList.add('hidden'));
+      document.getElementById('openCardBookBtn').addEventListener('click', () => {
+        renderCardBook();
+        document.getElementById('cardBookModal').classList.remove('hidden');
+      });
+      document.getElementById('closeCardBookBtn').addEventListener('click', () => document.getElementById('cardBookModal').classList.add('hidden'));
+
+      // 總教練視角開關與篩選
+      document.getElementById('footerCoachTrigger').addEventListener('click', () => {
+        coachViewMode = !coachViewMode;
+        renderCoachCommandView();
+        if (coachViewMode) window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.getElementById('closeCoachViewBtn').addEventListener('click', () => {
+        coachViewMode = false;
+        renderCoachCommandView();
+      });
+      document.getElementById('coachTierFilter').addEventListener('change', renderCoachCommandView);
+      document.getElementById('coachExportCsvBtn').addEventListener('click', exportCoachCsv);
+
+      // 首次完整渲染
+      TimerEngine.updateUI();
+      renderAll();
+    });
+  </script>
+  <dialog id="personalQrDialog" aria-labelledby="personalQrTitle" style="border:0;border-radius:20px;padding:24px;width:min(92vw,400px);max-height:90vh;overflow:auto;text-align:center;color:#17493e">
+    <form method="dialog" style="text-align:right"><button aria-label="關閉個人 QR Code" style="padding:6px 12px">關閉 ✕</button></form>
+    <h2 id="personalQrTitle" style="font-size:22px;font-weight:800">個人 QR Code</h2>
+    <p id="personalQrName" style="margin:8px 0;font-size:18px;font-weight:700"></p>
+    <canvas id="personalQrCanvas" style="display:block;max-width:100%;height:auto;margin:0 auto" role="img" aria-label="選手專屬連結 QR Code"></canvas>
+    <p id="personalQrStatus" role="status" style="margin:12px 0;font-size:14px">掃描即可開啟這位選手的修練頁面。</p>
+    <p style="font-size:14px;color:#57534e">此為選手快捷入口，無須密碼；紀錄仍保存在各自的瀏覽器。</p>
+    <a id="personalQrLink" style="display:block;margin:12px 0;text-decoration:underline">開啟選手頁面</a>
+    <button id="downloadPersonalQrBtn" type="button" style="background:#17493e;color:white;border-radius:12px;padding:12px 20px;font-weight:700">下載個人 QR Code</button>
+  </dialog>
+  <style>#personalQrDialog::backdrop { background:rgb(0 0 0 / 55%); }</style>
+  <script type="module" src="./multiplayer/personal-qr.js"></script>
+  <script type="module" src="./multiplayer/home-rooms.js"></script>
+</body>
+</html>

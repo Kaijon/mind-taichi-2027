@@ -1,0 +1,33 @@
+{
+  "name": "mind-taichi-2027",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:integration": "node tests/integration.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "test:navigation": "node tests/navigation.mjs",
+    "test:auth-feedback": "node tests/auth-feedback.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/noto-sans-tc": "^5.3.1",
+    "@supabase/supabase-js": "^2.119.2",
+    "esbuild": "^0.28.2",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
+    "@playwright/test": "^1.65.1",
+    "supabase": "3.4.0"
+  },
+  "private": true
+}
