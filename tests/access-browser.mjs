@@ -19,6 +19,7 @@ async function makeUser(label) {
 async function rpc(client,name,args){const {data,error}=await client.rpc(name,args);if(error)throw error;return data;}
 async function loginPage(browser,actor) {
   const page = await browser.newPage();
+  page.on("pageerror", error => console.error("Browser error:", error.message));
   await page.goto(settings.BASE_URL + '/index.html', {waitUntil:'domcontentloaded'});
   await page.evaluate(({session,ref}) => localStorage.setItem('sb-'+ref+'-auth-token',JSON.stringify(session)),{session:actor.session,ref:new URL(settings.API_URL).hostname.split('.')[0]});
   await page.reload({waitUntil:'domcontentloaded'});
@@ -57,7 +58,7 @@ try {
   assert.equal(await playerPage.locator('#coachCommandSection').isVisible(),false);
   assert.equal(await playerPage.locator('#announcement-form').isVisible(),false);
   assert.equal(await playerPage.locator('#teamDragTrackSection').isVisible(),false);
-  assert.match(await playerPage.locator('#bulletin-list').textContent(),/QA 公告權限測試/);
+  await playerPage.locator('#bulletin-list').getByText('QA 公告權限測試', {exact:true}).waitFor();
   await playerPage.evaluate(()=>window.coachToggleApprove(Number(document.querySelector('#athleteSelect').value)));
   const progress=await studentA.client.from('camp_training').select('*'); assert.equal(progress.data.length,0);
   await playerPage.evaluate(()=>window.claimParentHighFive());

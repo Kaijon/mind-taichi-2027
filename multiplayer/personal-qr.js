@@ -1,16 +1,18 @@
 import QRCode from "qrcode";
 
+const openButton = document.getElementById("personalQrBtn");
 const dialog = document.getElementById("personalQrDialog");
 const canvas = document.getElementById("personalQrCanvas");
 const download = document.getElementById("downloadPersonalQrBtn");
 const status = document.getElementById("personalQrStatus");
 let activePlayer;
 
-document.getElementById("personalQrBtn").addEventListener("click", async () => {
+openButton.addEventListener("click", async () => {
   if (!window.getPlayerShareDetails) return;
   download.disabled = true;
+  openButton.disabled = true;
   try { activePlayer = await window.getPlayerShareDetails(); }
-  catch (error) { alert("無法取得個人 QR Code：" + error.message); return; }
+  catch (error) { alert("無法取得個人 QR Code：" + error.message); openButton.disabled = false; return; }
   document.getElementById("personalQrName").textContent = activePlayer.name;
   document.getElementById("personalQrLink").href = activePlayer.url;
   document.getElementById("personalQrCode").textContent = new URLSearchParams(new URL(activePlayer.url).hash.slice(1)).get("player_code");
@@ -30,8 +32,11 @@ document.getElementById("personalQrBtn").addEventListener("click", async () => {
     status.textContent = "掃描後按「選手登入」，即可進入個人修練室。";
   } catch {
     status.textContent = "QR Code 暫時無法產生，請關閉後重試，或使用下方選手連結。";
+  } finally {
+    openButton.disabled = false;
   }
 });
+openButton.disabled = false;
 
 download.addEventListener("click", () => {
   if (download.disabled || !activePlayer) return;
