@@ -57,8 +57,9 @@ function authFeedback(text, state = 'pending') {
   notice.hidden = false;
   notice.dataset.state = state;
   notice.textContent = text;
+  $("coach-login-panel").open = true;
+  message("");
   notice.scrollIntoView({ block: "nearest" });
-  message(text);
 }
 async function coachAuthRequest(formId, pendingText, operation) {
   const button = $(formId).querySelector('button');
@@ -83,7 +84,9 @@ async function coachAuthRequest(formId, pendingText, operation) {
   } catch (error) {
     const text = error.message || '登入服務暫時無法連線，請稍後重試。';
     authFeedback(text, 'error');
-    throw new Error(text);
+    const handled = new Error(text);
+    handled.coachLoginFeedback = true;
+    throw handled;
   } finally {
     clearTimeout(timer);
     button.textContent = original;
@@ -96,7 +99,7 @@ async function run(job) {
   try {
     await job();
   } catch (error) {
-    message(error.message);
+    if (!error.coachLoginFeedback) message(error.message);
   } finally {
     loading = false;
     document.querySelectorAll("button").forEach((b) => (b.disabled = false));

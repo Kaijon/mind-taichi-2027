@@ -195,6 +195,7 @@ header {
 #login-status[data-login-role="player"] { background: #edf8f2; color: #216247; border: 1px solid #aacdbb; border-radius: 10px; padding: .75rem; }
 
 #coach-auth-feedback {
+  margin: 0;
   padding: 1rem;
   border-radius: 12px;
   border: 1px solid #a4b8df;

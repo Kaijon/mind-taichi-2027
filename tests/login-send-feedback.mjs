@@ -51,6 +51,8 @@ try {
     assert.equal(await feedback.isVisible(), true);
     await page.waitForFunction(() => !document.querySelector('#email button').disabled);
     assert.equal(await page.locator('#email button').textContent(), '寄送登入郵件');
+    assert.equal(await page.locator('#message').textContent(), '');
+    assert.equal(await feedback.evaluate(el => el.closest('form')?.id), 'email');
     const placement = await page.evaluate(() => {
       const button = document.querySelector('#email button').getBoundingClientRect();
       const notice = document.querySelector('#coach-auth-feedback').getBoundingClientRect();

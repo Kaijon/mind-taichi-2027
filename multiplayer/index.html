@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>太極小俠：靈竹島修復計畫</title>
     <link rel="stylesheet" href="/multiplayer/fonts.css" />
-    <link rel="stylesheet" href="/multiplayer/style.css" />
+    <link rel="stylesheet" href="/multiplayer/style.css?v=20261201-coach-feedback" />
   </head>
   <body>
     <header>
@@ -65,10 +65,10 @@
           </p>
           <form id="email">
             <label
-              >教練電子郵件<input type="email" name="email" required /></label
+              >教練電子郵件<input type="email" name="email" aria-describedby="coach-auth-feedback" required /></label
             ><button>寄送登入郵件</button>
+            <p id="coach-auth-feedback" role="status" aria-live="polite" tabindex="-1" hidden></p>
           </form>
-          <p id="coach-auth-feedback" role="status" aria-live="polite" tabindex="-1" hidden></p>
           <form id="verify" hidden>
             <label
               >郵件中的驗證碼（如有）<input
@@ -91,6 +91,6 @@
       <section id="game" hidden></section>
       <button id="signout" class="secondary" hidden>登出</button>
     </main>
-    <script type="module" src="/multiplayer/app.js"></script>
+    <script type="module" src="/multiplayer/app.js?v=20261201-coach-feedback"></script>
   </body>
 </html>
