@@ -116,7 +116,7 @@
         <label>選手登入碼<input name="code" required autocomplete="off" spellcheck="false" maxlength="64" placeholder="輸入教練提供的個人登入碼"></label>
         <button type="submit">選手登入</button>
       </form>
-      <a href="./multiplayer/dashboard/">教練 Email 登入</a>
+      <a id="coach-login-entry" href="./multiplayer/dashboard/">教練 Email 登入</a>
       <p>選手請使用教練提供的個人 QR Code 或登入碼。只有已授權教練能查看全隊資料。</p>
     </div>
     <div class="access-row"><p id="cloud-save-status" role="status"></p><button id="refresh-player-data" type="button" hidden>更新雲端進度</button></div>
@@ -161,6 +161,16 @@
     .access-row {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
     .access-panel button {background:#17493e;color:white;padding:10px 14px;border-radius:10px;font-weight:700;}
     .access-panel button:disabled {opacity:.5;}
+    #player-login-form {padding:18px;border:2px solid #2a6f68;border-radius:14px;background:#edf8f2;}
+    #player-login-form label {color:#17493e;font-weight:700;}
+    #player-login-form button {background:#216247;}
+    .access-panel #coach-login-entry {display:block;padding:16px 18px;border:2px solid #243b70;border-radius:14px;background:#243b70;color:white;text-align:center;font-weight:700;text-decoration:none;}
+    .access-panel #coach-login-entry:hover {background:#192c57;}
+    #player-login-form input:focus-visible {outline:3px solid #2a6f68;outline-offset:2px;}
+    #coach-login-entry:focus-visible {outline:3px solid #243b70;outline-offset:3px;}
+    [data-access-role="coach"] #access-identity {background:#eaf0fc;color:#243b70;border:1px solid #b5c5e5;border-radius:10px;padding:8px 12px;}
+    [data-access-role="player"] #access-identity {background:#edf8f2;color:#216247;border:1px solid #aacdbb;border-radius:10px;padding:8px 12px;}
+
     .access-form {display:grid;gap:12px;margin:16px 0;}
     .access-form label {display:grid;gap:4px;}
     .access-form input,.access-form textarea,.access-form select {border:1px solid #a6bdb4;border-radius:8px;padding:10px;width:100%;font:inherit;background:white;color:#17493e;}

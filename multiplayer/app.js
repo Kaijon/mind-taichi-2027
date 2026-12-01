@@ -316,6 +316,7 @@ async function loadDashboard() {
   if (error) throw error;
   const user = session?.user;
   const isCoach = user && !user.is_anonymous;
+  $("login-status").dataset.loginRole = isCoach ? "coach" : user ? "player" : "guest";
   $("login-status").textContent = isCoach
     ? "教練已登入 · " + user.email
     : user
