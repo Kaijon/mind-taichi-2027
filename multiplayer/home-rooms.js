@@ -1,13 +1,9 @@
-import { createClient } from "@supabase/supabase-js";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
+import { client } from "./access.js";
 import { listMyRooms, roomStatusNames } from "./rooms.js";
 
 const account = document.getElementById("home-room-account");
 const list = document.getElementById("home-room-list");
 const refreshButton = document.getElementById("home-refresh-rooms");
-const client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { detectSessionInUrl: false },
-});
 let refreshing = false;
 
 async function refreshRooms() {

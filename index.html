@@ -97,7 +97,80 @@
     .drag-scroll.dragging { cursor: grabbing; }
   </style>
 </head>
-<body class="min-h-screen font-sans text-stone-800 antialiased pb-16">
+<body data-access-role="guest" class="access-locked min-h-screen font-sans text-stone-800 antialiased pb-16">
+  <section id="access-panel" class="access-panel" aria-label="登入與公布欄">
+    <div class="access-row"><strong id="access-identity">太極小俠・選手修練入口</strong><button id="access-signout" type="button" hidden>登出／切換帳號</button></div>
+    <section id="home-rooms" class="rounded-2xl border border-paper-line bg-white p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold text-jade-deep">我的多人房間</h2>
+        <button id="home-refresh-rooms" type="button" class="rounded-xl border border-paper-line px-3 py-2 font-bold">重新整理房間</button>
+      </div>
+      <p id="home-room-account" class="text-sm text-stone-600">正在確認登入狀態…</p>
+      <div id="home-room-list" class="grid gap-3 sm:grid-cols-2"></div>
+      <a href="./multiplayer/dashboard/" class="inline-block rounded-xl bg-jade-deep px-4 py-2 text-white font-bold">🏝️ 多人集訓・房間總覽</a>
+    </section>
+    <div id="access-login-panel">
+      <h1>登入你的修練室</h1>
+      <p id="access-message" role="status">正在確認登入身分…</p>
+      <form id="player-login-form" class="access-form">
+        <label>選手登入碼<input name="code" required autocomplete="off" spellcheck="false" maxlength="64" placeholder="輸入教練提供的個人登入碼"></label>
+        <button type="submit">選手登入</button>
+      </form>
+      <a href="./multiplayer/dashboard/">教練 Email 登入</a>
+      <p>選手請使用教練提供的個人 QR Code 或登入碼。只有已授權教練能查看全隊資料。</p>
+    </div>
+    <div class="access-row"><p id="cloud-save-status" role="status"></p><button id="refresh-player-data" type="button" hidden>更新雲端進度</button></div>
+    <section id="bulletin-board" hidden>
+      <div class="access-row"><h2>📌 公布欄</h2><button id="refresh-bulletin" type="button">重新整理公告</button></div>
+      <form id="announcement-form" class="access-form" hidden>
+        <label>公告標題<input name="headline" required maxlength="120"></label>
+        <label>公告內容<textarea name="content" required maxlength="5000" rows="3"></textarea></label>
+        <button type="submit">發布公告</button>
+      </form>
+      <p id="bulletin-status" role="status"></p><div id="bulletin-list"></div>
+    </section>
+    <details id="coach-access-tools" hidden><summary>教練・選手登入與資料管理</summary>
+      <p>先在下方選取選手，再點「個人 QR Code」或「專屬連結」取得登入入口。每個入口可存取該選手資料，請個別交給本人或家長。</p>
+      <button id="reset-player-code" type="button">重設目前選手登入碼</button>
+      <button id="import-legacy-data" type="button">匯入此瀏覽器舊紀錄</button>
+      <p>舊版紀錄仍保留在原瀏覽器。匯入只補上雲端尚無紀錄的選手；其他裝置的舊紀錄需要在該裝置匯入。</p>
+      <p id="access-tools-status" role="status"></p>
+    </details>
+    <details id="access-roster" hidden><summary>教練・新增選手</summary>
+      <form id="add-athlete-form" class="access-form">
+        <label>姓名<input name="name" required maxlength="50"></label>
+        <label>單位<input name="unit" maxlength="80" placeholder="學校或單位"></label>
+        <label>年級<select name="grade"><option>小一</option><option>小二</option><option>小三</option><option>小四</option><option>小五</option><option>小六</option><option>國一</option><option>國二</option><option>國三</option><option>高一</option><option>高二</option><option>高三</option></select></label>
+        <label>組別<select name="division"><option>男</option><option>女</option><option>綜合</option></select></label>
+        <label>拳術<input name="fist" maxlength="80" placeholder="無"></label>
+        <label>器械<input name="weapon" maxlength="80" placeholder="無"></label>
+        <label>訓練方式<select name="default_track"><option value="home">居家自主</option><option value="school">校隊</option><option value="thursday">週四</option><option value="saturday">週六</option><option value="both">週四＋週六</option></select></label>
+        <button type="submit">新增選手</button>
+      </form><p id="athlete-roster-feedback" role="status"></p>
+    </details>
+  </section>
+  <style>
+    [hidden] { display:none !important; }
+    .access-locked > :not(#access-panel):not(script):not(style) { display:none !important; }
+    .access-panel { max-width:980px;margin:16px auto;padding:20px;background:white;border:1px solid #c7dcd5;border-radius:20px;color:#17493e; }
+    .access-panel h1 {font-size:24px;font-weight:800;margin:16px 0;}
+    .access-panel h2 {font-size:20px;font-weight:800;}
+    .access-panel h3,.access-panel summary {font-weight:700;}
+    .access-panel p {margin:10px 0;font-size:14px;}
+    .access-panel a {text-decoration:underline;}
+    .access-row {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+    .access-panel button {background:#17493e;color:white;padding:10px 14px;border-radius:10px;font-weight:700;}
+    .access-panel button:disabled {opacity:.5;}
+    .access-form {display:grid;gap:12px;margin:16px 0;}
+    .access-form label {display:grid;gap:4px;}
+    .access-form input,.access-form textarea,.access-form select {border:1px solid #a6bdb4;border-radius:8px;padding:10px;width:100%;font:inherit;background:white;color:#17493e;}
+    .access-panel details {padding:12px 0;border-top:1px solid #d6e5df;}
+    .access-panel summary {cursor:pointer;}
+    .access-announcement {border-top:1px solid #d6e5df;padding:16px 0;}
+    [data-access-role="player"] #coachCommandSection,[data-access-role="player"] #footerCoachTrigger,[data-access-role="player"] #teamDragTrackSection,[data-access-role="player"] #multiChildQuickBar,[data-access-role="player"] #copyPlayerUrlBtn,[data-access-role="player"] #personalQrBtn {display:none !important;}
+    @media(max-width:640px){.access-panel{margin:8px;padding:16px;}}
+  </style>
+
 
   <!-- 60fps 全域粒子特效畫布（不阻擋滑鼠點擊，無粒子時自動休眠） -->
   <canvas id="fxCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
@@ -188,15 +261,7 @@
 
   <!-- 主內容區 -->
   <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
-    <section id="home-rooms" class="rounded-2xl border border-paper-line bg-white p-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-bold text-jade-deep">我的多人房間</h2>
-        <button id="home-refresh-rooms" type="button" class="rounded-xl border border-paper-line px-3 py-2 font-bold">重新整理房間</button>
-      </div>
-      <p id="home-room-account" class="text-sm text-stone-600">正在確認登入狀態…</p>
-      <div id="home-room-list" class="grid gap-3 sm:grid-cols-2"></div>
-      <a href="./multiplayer/dashboard/" class="inline-block rounded-xl bg-jade-deep px-4 py-2 text-white font-bold">🏝️ 多人集訓・房間總覽</a>
-    </section>
+
 
     <!-- 0. 總教練戰情視角（預設隱藏，網址帶 ?role=coach 或點擊頁尾入口開啟） -->
     <section id="coachCommandSection" class="hidden bg-gradient-to-br from-indigoInk-deep via-jade-deep to-stone-900 text-white rounded-3xl p-4 sm:p-5 shadow-xl border border-amberGold-bright/50 space-y-4 stage-enter">
@@ -204,9 +269,9 @@
         <div>
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-full bg-amberGold-bright text-stone-950 text-[11px] font-black">🧭 總教練戰情視角</span>
-            <span class="text-xs text-teal-200 font-bold">全隊 21 位賽員・39 項次即時督導</span>
+            <span class="text-xs text-teal-200 font-bold"><span id="coach-roster-count"></span></span>
           </div>
-          <h2 class="text-base sm:text-lg font-serif font-black text-amberGold-warm mt-1">116/3/7 青年盃備戰指揮中心（高 2・國 10 含彰泰 5・小 9）</h2>
+          <h2 class="text-base sm:text-lg font-serif font-black text-amberGold-warm mt-1"><span id="coach-roster-title"></span></h2>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button id="coachExportCsvBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 text-xs font-black transition">
@@ -222,7 +287,7 @@
 
       <div class="bg-white/95 text-stone-800 rounded-2xl p-3.5 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-xs sm:text-sm font-black text-jade-deep">📋 全隊 21 人練習熱度、訓練路徑與套路驗收簽核流</h3>
+          <h3 class="text-xs sm:text-sm font-black text-jade-deep"><span id="coach-roster-table-title"></span></h3>
           <select id="coachTierFilter" class="text-[11px] font-bold bg-paper-bg border border-paper-line rounded-lg px-2 py-1 text-stone-700">
             <option value="ALL">全部賽員 (21人)</option>
             <option value="senior">👑 高中組 (2人)</option>
@@ -293,7 +358,7 @@
                 <!-- JS 填入 21 位選手（精簡格式：序號. 姓名，不與右側重複） -->
               </select>
               <span id="athleteMetaPill" class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-teal-100">
-                永工・高三・高男組
+                登入後載入選手資料
               </span>
             </div>
             <span id="roleTitlePill" class="px-2.5 py-1 rounded-full bg-amberGold-bright/20 border border-amberGold-bright/40 text-amberGold-warm text-xs font-black">
@@ -476,10 +541,10 @@
     </section>
 
     <!-- 6. 橫向拖曳・全隊 21 位選手即時積分列（不佔垂直空間） -->
-    <section class="bg-paper-card rounded-3xl p-4 border border-paper-line shadow-sm space-y-3">
+    <section class="bg-paper-card rounded-3xl p-4 border border-paper-line shadow-sm space-y-3" id="teamDragTrackSection">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <h2 class="text-sm sm:text-base font-serif font-black text-jade-deep">🏆 全隊 21 位選手戰隊榜</h2>
+          <h2 class="text-sm sm:text-base font-serif font-black text-jade-deep"><span id="team-roster-title"></span></h2>
           <span class="text-[11px] text-stone-500 hidden sm:inline">（按住左右拖曳或滑動，點擊卡片切換）</span>
         </div>
         <div class="flex items-center gap-1.5">
@@ -503,7 +568,7 @@
     <section class="bg-paper-card rounded-3xl p-4 border border-paper-line shadow-sm space-y-2.5">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-black text-jade-deep">📜 今日與近期修練足跡</h2>
-        <span class="text-[11px] text-stone-400">資料自動保存在此裝置</span>
+        <span class="text-[11px] text-stone-400">訓練紀錄儲存至個人雲端資料</span>
       </div>
       <ul id="recentLogsList" class="space-y-1.5 text-xs"></ul>
     </section>
@@ -564,29 +629,7 @@
         .replace(/'/g, '&#39;');
     }
 
-    const ATHLETES = [
-      { id: 1,  name: '趙冠穎', unit: '永工',   grade: '高三', division: '高男', fist: '38拳', weapon: '32刀', defaultTrack: 'saturday' },
-      { id: 2,  name: '陳彥廷', unit: '秀工',   grade: '高二', division: '高男', fist: '99拳', weapon: '56扇', defaultTrack: 'saturday' },
-      { id: 3,  name: '鄭羽彤', unit: '北中',   grade: '國三', division: '國女', fist: '易簡', weapon: '32刀', defaultTrack: 'both' },
-      { id: 4,  name: '謝彤澤', unit: '北中',   grade: '國二', division: '國男', fist: '64拳', weapon: '32刀', defaultTrack: 'both' },
-      { id: 5,  name: '謝昀庭', unit: '螺陽',   grade: '小六', division: '小女', fist: '易簡', weapon: '54劍', defaultTrack: 'both' },
-      { id: 6,  name: '柯依媃', unit: '華德福', grade: '國一', division: '國女', fist: '易簡', weapon: '32刀', defaultTrack: 'thursday' },
-      { id: 7,  name: '鄭安廷', unit: '忠孝',   grade: '小五', division: '小男', fist: '38拳', weapon: '54劍', defaultTrack: 'thursday' },
-      { id: 8,  name: '黃靖芸', unit: '信義',   grade: '小五', division: '小女', fist: '易簡', weapon: '54劍', defaultTrack: 'thursday' },
-      { id: 9,  name: '陳暄棣', unit: '南興',   grade: '小四', division: '小男', fist: '38拳', weapon: '56扇', defaultTrack: 'thursday' },
-      { id: 10, name: '蘇宥睿', unit: '台中',   grade: '小二', division: '小男', fist: '38拳', weapon: '54劍', defaultTrack: 'thursday' },
-      { id: 11, name: '柯鈞栩', unit: '華德福', grade: '小一', division: '小男', fist: '38拳', weapon: '56扇', defaultTrack: 'thursday' },
-      { id: 12, name: '柯善行', unit: '彰泰',   grade: '國二', division: '國男', fist: '38拳', weapon: '32刀', defaultTrack: 'school' },
-      { id: 13, name: '莊采菲', unit: '彰泰',   grade: '國三', division: '國女', fist: '64拳', weapon: '推手(搭檔:黃歆茹)', partnerId: 15, defaultTrack: 'school' },
-      { id: 14, name: '李羽彤', unit: '彰泰',   grade: '國二', division: '國女', fist: '64拳', weapon: '推手(搭檔:柯媄欣)', partnerId: 16, defaultTrack: 'school' },
-      { id: 15, name: '黃歆茹', unit: '彰泰',   grade: '國一', division: '國女', fist: '64拳', weapon: '推手(搭檔:莊采菲)', partnerId: 13, defaultTrack: 'school' },
-      { id: 16, name: '柯媄欣', unit: '彰泰',   grade: '國一', division: '國女', fist: '64拳', weapon: '推手(搭檔:李羽彤)', partnerId: 14, defaultTrack: 'school' },
-      { id: 17, name: '陳暄耘', unit: '彰興',   grade: '國二', division: '國男', fist: '64拳', weapon: '32刀', defaultTrack: 'saturday' },
-      { id: 18, name: '曾郁芹', unit: '同富',   grade: '小六', division: '小女', fist: '64拳', weapon: '54劍', defaultTrack: 'thursday' },
-      { id: 19, name: '曾柚青', unit: '同富',   grade: '小四', division: '小女', fist: '64拳', weapon: '54劍', defaultTrack: 'thursday' },
-      { id: 20, name: '曾禹智', unit: '同富',   grade: '小二', division: '小男', fist: '無',   weapon: '56扇', defaultTrack: 'thursday' },
-      { id: 21, name: '陳玟綺', unit: '台中',   grade: '國二', division: '國女', fist: '易簡', weapon: '54劍', defaultTrack: 'saturday' }
-    ];
+    const ATHLETES = []; // Loaded only after server-side access checks.
 
     // 快速切換代表選手（高三、彰泰國二、彰泰國三推手、螺陽小六、華德福小一、同富小二）
     const QUICK_SWITCH_IDS = [1, 12, 13, 5, 11, 20];
@@ -885,33 +928,10 @@
       return 'senior';
     }
 
-    function loadAllStates() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      } catch (e) {
-        return {};
-      }
-    }
-
-    function saveAllStates(all) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-      } catch (e) {}
-    }
-
-    function loadPortraits() {
-      try {
-        return JSON.parse(localStorage.getItem(PORTRAIT_KEY) || '{}');
-      } catch (e) {
-        return {};
-      }
-    }
-
-    function savePortraits(map) {
-      try {
-        localStorage.setItem(PORTRAIT_KEY, JSON.stringify(map));
-      } catch (e) {}
-    }
+    function loadAllStates() { return window.campAccess.states; }
+    function saveAllStates(all) { window.campAccess.saveStates(all); }
+    function loadPortraits() { return window.campAccess.portraits; }
+    function savePortraits(map) { window.campAccess.savePortraits(map); }
 
     function getDefaultState(athlete) {
       return {
@@ -970,8 +990,10 @@
       const athlete = ATHLETES.find(a => a.id === id) || ATHLETES[0];
       if (!all[athlete.id]) {
         all[athlete.id] = getDefaultState(athlete);
-        saveAllStates(all);
+        window.campAccess.ensureState(athlete.id, all[athlete.id]);
       }
+      const base = getDefaultState(athlete);
+      all[athlete.id] = { ...base, ...all[athlete.id], daily: { ...base.daily, ...all[athlete.id].daily } };
       ensureDaily(all[athlete.id]);
       return all[athlete.id];
     }
@@ -1115,7 +1137,24 @@
       }
     }
 
+    function rosterTierSummary() {
+      const count = tier => ATHLETES.filter(a => getAgeTier(a) === tier).length;
+      return `高 ${count('senior')}・國 ${count('junior')}・小 ${count('elementary')}`;
+    }
+    function renderRosterLabels() {
+      document.getElementById('coach-roster-count').textContent = `全隊 ${ATHLETES.length} 位選手・練習進度即時督導`;
+      document.getElementById('coach-roster-title').textContent = `116/3/7 青年盃備戰指揮中心（${rosterTierSummary()}）`;
+      document.getElementById('coach-roster-table-title').textContent = `📋 全隊 ${ATHLETES.length} 人練習熱度、訓練路徑與套路驗收`;
+      document.getElementById('team-roster-title').textContent = `🏆 全隊 ${ATHLETES.length} 位選手戰隊榜`;
+      const filters = [document.getElementById('coachTierFilter'), document.getElementById('teamFilterSelect')];
+      for (const filter of filters) for (const option of filter.options) {
+        const counts = ATHLETES.filter(a => getAgeTier(a) === option.value).length;
+        option.textContent = option.value === 'ALL' ? `全部 ${ATHLETES.length} 人` : `${{senior:'高中',junior:'國中',elementary:'國小'}[option.value]} ${counts} 人`;
+      }
+    }
+
     function renderAll() {
+      renderRosterLabels();
       const athlete = ATHLETES.find(a => a.id === currentAthleteId) || ATHLETES[0];
       const state = getPlayerStateById(currentAthleteId);
       const role = ROLES.find(r => r.id === state.roleId) || ROLES[0];
@@ -1149,7 +1188,7 @@
 
       // 四格 KPI
       document.getElementById('kpiQiPoints').textContent = state.qiPoints;
-      document.getElementById('kpiDailyQuota').textContent = `套${daily.routineCount}/2 基${daily.basicCount}/2`;
+      document.getElementById('kpiDailyQuota').textContent = `套${Number(daily.routineCount) || 0}/2 基${Number(daily.basicCount) || 0}/2`;
       document.getElementById('kpiHarmonyPoints').textContent = state.harmonyEnergy;
       document.getElementById('kpiMirrorPoints').textContent = state.mirrorPoints;
       document.getElementById('kpiReviewBadge').textContent =
@@ -1209,6 +1248,10 @@
       const tier = getAgeTier(athlete);
       const daily = ensureDaily(state);
 
+      if (tier === 'senior' && !window.campAccess.isCoach) {
+        panel.textContent = '專注自己的修練，套路驗收由教練負責。';
+        return;
+      }
       if (tier === 'senior') {
         // 高中領航版：小助教套路驗收簽核台
         const pendingList = ATHLETES.filter(a => a.id !== athlete.id && getPlayerStateById(a.id).coachReviewStatus === 'pending');
@@ -1226,7 +1269,7 @@
                 <div class="flex items-center justify-between p-2.5 rounded-2xl bg-paper-bg border border-paper-line text-xs">
                   <div>
                     <span class="font-black text-stone-900">${escapeHtml(junior.name)}</span>
-                    <span class="text-stone-500">(${junior.unit}・${junior.grade})</span>
+                    <span class="text-stone-500">(${escapeHtml(junior.unit)}・${escapeHtml(junior.grade)})</span>
                     <div class="text-[11px] text-jade-mid">套路：${escapeHtml(junior.fist)} / ${escapeHtml(junior.weapon)}</div>
                   </div>
                   <button type="button" onclick="seniorApproveJunior(${junior.id})" class="px-3 py-1.5 rounded-xl bg-jade-deep hover:bg-jade-mid text-white font-black transition active:scale-95">
@@ -1416,10 +1459,10 @@
             <!-- 每日套路與基本功打卡（各上限 2 次） -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button type="button" onclick="logDailyPractice('routine')" class="kid-big-btn p-3 rounded-2xl bg-jade-deep hover:bg-jade-mid text-white text-xs font-black shadow-xs transition active:scale-95">
-                🥋 套路演練打卡 (${daily.routineCount}/2) ${state.roleId === 'weapon' ? '+2氣(器俠客)' : '+1氣'} +1券
+                🥋 套路演練打卡 (${Number(daily.routineCount) || 0}/2) ${state.roleId === 'weapon' ? '+2氣(器俠客)' : '+1氣'} +1券
               </button>
               <button type="button" onclick="logDailyPractice('basic')" class="kid-big-btn p-3 rounded-2xl bg-indigoInk-deep hover:bg-indigoInk-mid text-white text-xs font-black shadow-xs transition active:scale-95">
-                🦵 基本功與控腿打卡 (${daily.basicCount}/2) ${state.roleId === 'fist' ? '+2氣(拳行者)' : '+1氣'} +1券
+                🦵 基本功與控腿打卡 (${Number(daily.basicCount) || 0}/2) ${state.roleId === 'fist' ? '+2氣(拳行者)' : '+1氣'} +1券
               </button>
             </div>
           `
@@ -1506,7 +1549,7 @@
               </button>
             </div>
             <div class="text-[11px] text-stone-500 flex items-center justify-between px-1">
-              <span>目前持有：<strong>🎟️ ${state.drawTickets} 張抽卡券</strong></span>
+              <span>目前持有：<strong>🎟️ ${Number(state.drawTickets) || 0} 張抽卡券</strong></span>
               <span>圖鑑進度：<strong>${(state.unlockedCardIds || []).length} / 100 張</strong></span>
             </div>
             ${kidMode ? `
@@ -1580,7 +1623,7 @@
         <div class="p-4 rounded-2xl bg-white border border-paper-line space-y-3 stage-enter">
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full bg-jade-mist text-jade-deep text-xs font-black">${st.badge}</span>
-            <p class="text-xs text-stone-600 mt-1">${st.desc}</p>
+            <p class="text-xs text-stone-600 mt-1">${escapeHtml(st.desc)}</p>
           </div>
           ${st.html}
         </div>
@@ -1683,7 +1726,7 @@
 
           <!-- 16 同心解鎖：專屬兵器架 -->
           ${hasRack ? `
-            <g class="cursor-pointer" onclick="gardenTalk('⚔️ 專屬兵器架已就位！你的 ${escapeHtml(athlete.weapon)} 正閃閃發光！')">
+            <g class="cursor-pointer" onclick="gardenTalk(this.dataset.message)" data-message="⚔️ 專屬兵器架已就位！你的 ${escapeHtml(athlete.weapon)} 正閃閃發光！">
               <rect x="275" y="138" width="3" height="24" fill="#5C3A21" />
               <rect x="303" y="138" width="3" height="24" fill="#5C3A21" />
               <line x1="270" y1="145" x2="312" y2="145" stroke="#E09F3E" stroke-width="2.5" />
@@ -1710,7 +1753,7 @@
           </g>
 
           <!-- 選手專屬道場姓名木牌 -->
-          <g class="cursor-pointer" onclick="gardenTalk('🪧 歡迎來到「${escapeHtml(athlete.name)}」的專屬修練道場！')">
+          <g class="cursor-pointer" onclick="gardenTalk(this.dataset.message)" data-message="🪧 歡迎來到「${escapeHtml(athlete.name)}」的專屬修練道場！">
             <rect x="26" y="156" width="4" height="30" fill="#5C3A21" />
             <rect x="12" y="140" width="66" height="24" rx="5" fill="#FDF5E6" stroke="#8C5A2B" stroke-width="2" />
             <text x="45" y="151" text-anchor="middle" font-size="8.5" font-weight="900" fill="#1B4948">${escapeHtml(athlete.name)}</text>
@@ -1801,11 +1844,11 @@
           }">
             <div class="flex items-center justify-between text-[11px] font-black">
               <span class="${active ? 'text-amberGold-warm' : 'text-jade-mid'}">${medal}</span>
-              <span class="px-1.5 py-0.5 rounded ${active ? 'bg-white/15 text-teal-100' : 'bg-stone-200/80 text-stone-600'} text-[10px]">${a.unit}・${a.grade}</span>
+              <span class="px-1.5 py-0.5 rounded ${active ? 'bg-white/15 text-teal-100' : 'bg-stone-200/80 text-stone-600'} text-[10px]">${escapeHtml(a.unit)}・${escapeHtml(a.grade)}</span>
             </div>
             <div class="text-sm font-black mt-1 truncate">${escapeHtml(a.name)}</div>
             <div class="text-[11px] mt-1.5 flex items-center justify-between ${active ? 'text-teal-100' : 'text-stone-600'}">
-              <span>⚡${st.qiPoints} 🤝${st.harmonyEnergy}</span>
+              <span>⚡${Number(st.qiPoints) || 0} 🤝${Number(st.harmonyEnergy) || 0}</span>
               <span class="font-black ${active ? 'text-amberGold-warm' : 'text-jade-deep'}">${item.total}分</span>
             </div>
           </div>
@@ -1819,6 +1862,7 @@
     };
 
     window.switchAthleteById = function(id) {
+      if (!ATHLETES.some(a => a.id === id)) return;
       currentAthleteId = id;
       kidModeManualOverride = false;
       renderAll();
@@ -1860,6 +1904,7 @@
      */
     function renderCoachCommandView() {
       const section = document.getElementById('coachCommandSection');
+      coachViewMode = coachViewMode && window.campAccess.isCoach;
       section.classList.toggle('hidden', !coachViewMode);
       if (!coachViewMode) return;
 
@@ -1881,7 +1926,7 @@
         </div>
         <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
           <div class="text-teal-200 font-bold">啟動加練熱度</div>
-          <div class="text-lg font-black text-emerald-300 mt-0.5">${activeCount} / 21 <span class="text-[11px] text-white font-normal">位選手</span></div>
+          <div class="text-lg font-black text-emerald-300 mt-0.5">${activeCount} / ${ATHLETES.length} <span class="text-[11px] text-white font-normal">位選手</span></div>
         </div>
         <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
           <div class="text-teal-200 font-bold">待套路驗收簽核</div>
@@ -1889,7 +1934,7 @@
         </div>
         <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
           <div class="text-teal-200 font-bold">三層戰隊結構</div>
-          <div class="text-xs font-black text-white mt-1">高 2・國 10(彰泰5)・小 9</div>
+          <div class="text-xs font-black text-white mt-1">${rosterTierSummary()}</div>
         </div>
       `;
 
@@ -1910,10 +1955,10 @@
             : '<span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">自主</span>';
         return `
           <tr class="hover:bg-teal-50/50">
-            <td class="py-2 px-2.5 font-bold whitespace-nowrap">${tag} ${escapeHtml(athlete.name)} <span class="text-[10px] text-stone-500 font-normal">(${athlete.unit}・${athlete.grade})</span></td>
+            <td class="py-2 px-2.5 font-bold whitespace-nowrap">${tag} ${escapeHtml(athlete.name)} <span class="text-[10px] text-stone-500 font-normal">(${escapeHtml(athlete.unit)}・${escapeHtml(athlete.grade)})</span></td>
             <td class="py-2 px-2.5 whitespace-nowrap text-stone-600">${track.short}</td>
-            <td class="py-2 px-2.5 font-black text-jade-deep whitespace-nowrap">⚡${state.qiPoints} / 🤝${state.harmonyEnergy}</td>
-            <td class="py-2 px-2.5 whitespace-nowrap text-stone-600">🎴${(state.unlockedCardIds || []).length} ・ 🪞${state.mirrorPoints}</td>
+            <td class="py-2 px-2.5 font-black text-jade-deep whitespace-nowrap">⚡${Number(state.qiPoints) || 0} / 🤝${Number(state.harmonyEnergy) || 0}</td>
+            <td class="py-2 px-2.5 whitespace-nowrap text-stone-600">🎴${(state.unlockedCardIds || []).length} ・ 🪞${Number(state.mirrorPoints) || 0}</td>
             <td class="py-2 px-2.5 whitespace-nowrap">${statusHtml}</td>
             <td class="py-2 px-2.5 text-right whitespace-nowrap space-x-1">
               <button type="button" onclick="coachToggleApprove(${athlete.id})" class="px-2 py-1 rounded-lg ${state.coachReviewStatus === 'approved' ? 'bg-stone-200 text-stone-700' : 'bg-emerald-600 text-white'} text-[11px] font-bold">
@@ -2075,7 +2120,7 @@
         s.logs.unshift({ time: getNowLabel(), text: `${actorPrefix()}送出「套路驗收」申請（+3氣值/+1同心）`, tag: '套路驗收' });
       });
       celebrateAtCenter('+3氣 +1同心');
-      showToast('已送出套路驗收申請！', '高中組小助教或總教練會幫你確認簽核', '👉 試試看切換到趙冠穎或陳彥廷體驗學長簽核！', '✍️', 'success');
+      showToast('已送出套路驗收申請！', '教練會幫你確認簽核', '👉 請等待教練驗收結果', '✍️', 'success');
     };
 
     window.triggerSafeRetry = function() {
@@ -2128,7 +2173,7 @@
         cost = 1;
       } else if (mode === 'five') {
         if (st.drawTickets < 5) {
-          showToast(`五連抽需要 5 張券（目前 ${st.drawTickets} 張）`, '多累積幾次打卡或定勢計時就能兌換保底新卡禮包！', '👉 也可以先用 1 張券單抽試試手氣', '✨', 'soft');
+          showToast(`五連抽需要 5 張券（目前 ${Number(st.drawTickets) || 0} 張）`, '多累積幾次打卡或定勢計時就能兌換保底新卡禮包！', '👉 也可以先用 1 張券單抽試試手氣', '✨', 'soft');
           return;
         }
         count = 5;
@@ -2262,6 +2307,7 @@
 
     // 分齡專屬互動函式
     window.seniorApproveJunior = function(juniorId) {
+      if (!window.campAccess.isCoach) return;
       const senior = ATHLETES.find(a => a.id === currentAthleteId);
       const junior = ATHLETES.find(a => a.id === juniorId);
       if (!junior) return;
@@ -2302,6 +2348,7 @@
       const st = getPlayerStateById(currentAthleteId);
       if (ensureDaily(st).partnerDrillDone) return;
       const partner = ATHLETES.find(a => a.id === partnerId);
+      if (!partner || !window.campAccess.isCoach) return;
       const all = loadAllStates();
       const mySt = getPlayerStateById(currentAthleteId);
       ensureDaily(mySt).partnerDrillDone = true;
@@ -2336,6 +2383,7 @@
     };
 
     window.coachToggleApprove = function(athleteId) {
+      if (!window.campAccess.isCoach) return;
       const athlete = ATHLETES.find(a => a.id === athleteId);
       if (!athlete) return;
       const all = loadAllStates();
@@ -2354,24 +2402,29 @@
     };
 
     function exportCoachCsv() {
+      if (!window.campAccess.isCoach) return;
       const headers = ['序號', '姓名', '單位', '學齡', '組別', '拳術', '器械對練', '訓練路徑', '修練氣值', '同心能量', '總積分', '圖鑑張數', '魔鏡點數', '套路驗收簽核'];
-      const rows = ATHLETES.map(a => {
+      const rows = ATHLETES.map((a, index) => {
         const st = getPlayerStateById(a.id);
         const track = TRAINING_TRACKS.find(t => t.id === st.trainingTrack) || TRAINING_TRACKS[0];
         return [
-          a.id, a.name, a.unit, a.grade, a.division, a.fist, `"${a.weapon}"`,
+          index + 1, a.name, a.unit, a.grade, a.division, a.fist, a.weapon,
           track.short, st.qiPoints, st.harmonyEnergy, st.qiPoints + st.harmonyEnergy,
           (st.unlockedCardIds || []).length, st.mirrorPoints, st.coachReviewStatus
-        ].join(',');
+        ].map(cell => {
+          let text = String(cell ?? '');
+          if (typeof cell === 'string' && /^[=+@\-\t\r]/.test(text)) text = "'" + text;
+          return '"' + text.replace(/"/g, '""') + '"';
+        }).join(',');
       });
       const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = '2027青年盃全隊21人戰情總表.csv';
+      a.download = `2027青年盃全隊${ATHLETES.length}人戰情總表.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('已匯出全隊 CSV 戰情總表', '可直接用 Excel 開啟檢視 21 位選手進度', '👉 方便教練團會議對照', '📥', 'success');
+      showToast('已匯出全隊 CSV 戰情總表', `可直接用 Excel 開啟檢視 ${ATHLETES.length} 位選手進度`, '👉 方便教練團會議對照', '📥', 'success');
     }
 
     // 百卡圖鑑彈窗渲染
@@ -2444,15 +2497,21 @@
      * 7. DOM 初始化與全部事件綁定
      * =========================================================================
      */
-    document.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('camp-access-ready', () => {
+      ATHLETES.splice(0, ATHLETES.length, ...window.campAccess.athletes);
+      currentAthleteId = ATHLETES[0].id;
+      coachViewMode = window.campAccess.isCoach;
+      window.refreshCampState = renderAll;
       try {
         const params = new URLSearchParams(window.location.search);
+        const requested = Number(params.get('athlete'));
+        if (ATHLETES.some(a => a.id === requested)) currentAthleteId = requested;
         const pName = params.get('player');
         if (pName) {
           const matched = ATHLETES.find(a => a.name === pName.trim());
           if (matched) currentAthleteId = matched.id;
         }
-        if (params.get('role') === 'coach') {
+        if (window.campAccess.isCoach && params.get('role') === 'coach') {
           coachViewMode = true;
         }
       } catch (e) {}
@@ -2463,7 +2522,7 @@
 
       // 填入 21 位選手精簡下拉選單
       const selectEl = document.getElementById('athleteSelect');
-      selectEl.innerHTML = ATHLETES.map(a => `<option value="${a.id}" class="text-stone-900">${a.id}. ${a.name}</option>`).join('');
+      selectEl.innerHTML = ATHLETES.map((a, index) => `<option value="${a.id}" class="text-stone-900">${index + 1}. ${escapeHtml(a.name)}</option>`).join('');
       selectEl.addEventListener('change', e => switchAthleteById(Number(e.target.value)));
 
       // 音效開關
@@ -2492,16 +2551,18 @@
       });
 
       // 個人連結與 QR Code 共用同一個選手入口。
-      window.getPlayerShareDetails = () => {
+      window.getPlayerShareDetails = async () => {
         const athlete = ATHLETES.find(a => a.id === currentAthleteId) || ATHLETES[0];
-        const url = new URL('./index.html', window.location.href);
-        url.searchParams.set('player', athlete.name);
-        return { name: athlete.name, url: url.toString() };
+        const url = await window.campAccess.sharePlayer(athlete.id);
+        return { name: athlete.name, url };
       };
 
       // 複製選手專屬連結（相容 iframe 使用 execCommand）
-      document.getElementById('copyPlayerUrlBtn').addEventListener('click', () => {
-        const { name, url } = window.getPlayerShareDetails();
+      document.getElementById('copyPlayerUrlBtn').addEventListener('click', async () => {
+        let details;
+        try { details = await window.getPlayerShareDetails(); }
+        catch (error) { showToast('無法取得選手入口', error.message, '請重新嘗試', '🔗', 'soft'); return; }
+        const { name, url } = details;
         const ta = document.createElement('textarea');
         ta.value = url;
         ta.style.position = 'fixed';
@@ -2622,6 +2683,7 @@
 
       // 總教練視角開關與篩選
       document.getElementById('footerCoachTrigger').addEventListener('click', () => {
+        if (!window.campAccess.isCoach) return;
         coachViewMode = !coachViewMode;
         renderCoachCommandView();
         if (coachViewMode) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2643,10 +2705,11 @@
     <h2 id="personalQrTitle" style="font-size:22px;font-weight:800">個人 QR Code</h2>
     <p id="personalQrName" style="margin:8px 0;font-size:18px;font-weight:700"></p>
     <canvas id="personalQrCanvas" style="display:block;max-width:100%;height:auto;margin:0 auto" role="img" aria-label="選手專屬連結 QR Code"></canvas>
-    <p id="personalQrStatus" role="status" style="margin:12px 0;font-size:14px">掃描即可開啟這位選手的修練頁面。</p>
-    <p style="font-size:14px;color:#57534e">此為選手快捷入口，無須密碼；紀錄仍保存在各自的瀏覽器。</p>
+    <p id="personalQrStatus" role="status" style="margin:12px 0;font-size:14px">掃描後按「選手登入」，即可進入個人修練室。</p>
+    <p style="font-size:14px;color:#57534e">此 QR Code 含個人登入碼，只能交給該選手或家長。登入後可存取此選手的資料。</p>
+    <p style="font-size:14px">選手登入碼：<code id="personalQrCode" style="overflow-wrap:anywhere;user-select:all"></code></p>
     <a id="personalQrLink" style="display:block;margin:12px 0;text-decoration:underline">開啟選手頁面</a>
-    <button id="downloadPersonalQrBtn" type="button" style="background:#17493e;color:white;border-radius:12px;padding:12px 20px;font-weight:700">下載個人 QR Code</button>
+    <button id="downloadPersonalQrBtn" type="button" disabled style="background:#17493e;color:white;border-radius:12px;padding:12px 20px;font-weight:700">下載個人 QR Code</button>
   </dialog>
   <style>#personalQrDialog::backdrop { background:rgb(0 0 0 / 55%); }</style>
   <script type="module" src="./multiplayer/personal-qr.js"></script>

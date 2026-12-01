@@ -8,11 +8,12 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "test:integration": "node tests/integration.mjs",
     "test:browser": "node tests/browser.mjs",
     "test:navigation": "node tests/navigation.mjs",
-    "test:auth-feedback": "node tests/auth-feedback.mjs"
+    "test:auth-feedback": "node tests/auth-feedback.mjs",
+    "test:access": "node tests/access-browser.mjs"
   },
   "keywords": [],
   "author": "",

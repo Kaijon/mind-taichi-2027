@@ -8,9 +8,12 @@ let activePlayer;
 
 document.getElementById("personalQrBtn").addEventListener("click", async () => {
   if (!window.getPlayerShareDetails) return;
-  activePlayer = window.getPlayerShareDetails();
+  download.disabled = true;
+  try { activePlayer = await window.getPlayerShareDetails(); }
+  catch (error) { alert("無法取得個人 QR Code：" + error.message); return; }
   document.getElementById("personalQrName").textContent = activePlayer.name;
   document.getElementById("personalQrLink").href = activePlayer.url;
+  document.getElementById("personalQrCode").textContent = new URLSearchParams(new URL(activePlayer.url).hash.slice(1)).get("player_code");
   download.disabled = true;
   canvas.hidden = true;
   status.textContent = "正在產生 QR Code…";
@@ -24,7 +27,7 @@ document.getElementById("personalQrBtn").addEventListener("click", async () => {
     });
     canvas.hidden = false;
     download.disabled = false;
-    status.textContent = "掃描即可開啟這位選手的修練頁面。";
+    status.textContent = "掃描後按「選手登入」，即可進入個人修練室。";
   } catch {
     status.textContent = "QR Code 暫時無法產生，請關閉後重試，或使用下方選手連結。";
   }
