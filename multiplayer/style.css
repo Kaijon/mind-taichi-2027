@@ -193,3 +193,15 @@ header {
 #join button { background: #216247; color: white; }
 #login-status[data-login-role="coach"] { background: #eaf0fc; color: #243b70; border: 1px solid #b5c5e5; border-radius: 10px; padding: .75rem; }
 #login-status[data-login-role="player"] { background: #edf8f2; color: #216247; border: 1px solid #aacdbb; border-radius: 10px; padding: .75rem; }
+
+#coach-auth-feedback {
+  padding: 1rem;
+  border-radius: 12px;
+  border: 1px solid #a4b8df;
+  background: #eaf0fc;
+  color: #243b70;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#coach-auth-feedback[data-state="success"] { border-color: #8abda5; background: #edf8f2; color: #174c34; }
+#coach-auth-feedback[data-state="error"] { border-color: #e0a2a2; background: #fff1f1; color: #8b2525; }

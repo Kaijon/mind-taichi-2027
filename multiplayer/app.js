@@ -52,6 +52,43 @@ const defaultTask =
 function message(text) {
   $("message").textContent = text;
 }
+function authFeedback(text, state = 'pending') {
+  const notice = $("coach-auth-feedback");
+  notice.hidden = false;
+  notice.dataset.state = state;
+  notice.textContent = text;
+  notice.scrollIntoView({ block: "nearest" });
+  message(text);
+}
+async function coachAuthRequest(formId, pendingText, operation) {
+  const button = $(formId).querySelector('button');
+  const original = button.textContent;
+  button.textContent = pendingText;
+  authFeedback(pendingText);
+  let timer;
+  try {
+    const result = await Promise.race([
+      operation(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('登入服務連線逾時，寄送結果尚未確認。請先檢查信箱與垃圾郵件，確認未收到再重試。')), 20000);
+      }),
+    ]);
+    if (result.error) {
+      const error = result.error;
+      if (error.status === 429 || ['over_email_send_rate_limit', 'over_request_rate_limit'].includes(error.code))
+        throw new Error('登入郵件寄送次數已達限制，請稍後再試，並先檢查信箱中最新的登入郵件。');
+      throw error;
+    }
+    return result;
+  } catch (error) {
+    const text = error.message || '登入服務暫時無法連線，請稍後重試。';
+    authFeedback(text, 'error');
+    throw new Error(text);
+  } finally {
+    clearTimeout(timer);
+    button.textContent = original;
+  }
+}
 async function run(job) {
   if (loading) return;
   loading = true;
@@ -340,7 +377,7 @@ async function loadDashboard() {
   $("entry").querySelector("summary").textContent = isCoach
     ? "建立教練房間"
     : "教練帳號・註冊／登入";
-  $("entry").querySelector("details").open = !!isCoach;
+  if (isCoach) $("entry").querySelector("details").open = true;
   if (callbackFailed && !isCoach)
     $("entry").querySelector("details").open = true;
   $("account-status").textContent = user
@@ -446,28 +483,22 @@ if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     await subscribe();
   });
   onForm("email", async (data) => {
-    email = data.email;
-    const { error } = await client.auth.signInWithOtp({
+    email = data.email.trim();
+    await coachAuthRequest('email', '正在寄送登入郵件…', () => client.auth.signInWithOtp({
       email,
       options: {
         emailRedirectTo: new URL("/multiplayer/", location.href).href,
         shouldCreateUser: true,
       },
-    });
-    if (error) {
-      if (
-        error.code === "over_email_send_rate_limit" ||
-        error.code === "over_request_rate_limit"
-      )
-        throw new Error("登入郵件寄送次數已達限制，請稍後再試。");
-      throw error;
-    }
+    }));
     callbackFailed = false;
     $("auth-notice").hidden = true;
     $("verify").hidden = false;
-    message(
-      "登入郵件已寄出，請點擊郵件連結返回遊戲。若郵件提供驗證碼，也可在下方輸入。",
+    authFeedback(
+      "登入郵件已寄出至 " + email + "。請開啟最新郵件的登入連結完成登入；若未看到，請檢查垃圾郵件。寄出郵件尚不代表已登入。",
+      'success',
     );
+    $("coach-auth-feedback").scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
   onForm("verify", async (data) => {
     const { error } = await client.auth.verifyOtp({
